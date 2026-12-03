@@ -1,0 +1,176 @@
+erDiagram
+    ROMBELS {
+        bigint id PK
+        string nama
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    USERS {
+        bigint id PK
+        string name
+        string email UK
+        string nis UK
+        string kelas
+        enum role "siswa, perwakilan, admin"
+        bigint rombel_id FK
+        string jenis_kelamin
+        string foto
+        string google_id
+        string password
+        timestamp email_verified_at
+        string remember_token
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    USTADZS {
+        bigint id PK
+        string nama
+        string foto
+        text bio
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    JADWALS {
+        bigint id PK
+        date tanggal
+        time waktu_mulai
+        time waktu_selesai
+        string tema
+        bigint ustadz_id FK
+        string tempat
+        enum status "akan_datang, selesai"
+        string peserta
+        string penanggung_jawab
+        text pendamping
+        string tahun_pelajaran
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    PENGUMUMANS {
+        bigint id PK
+        string judul
+        text isi
+        date tanggal
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    PERIODE_MAKANS {
+        bigint id PK
+        date tanggal_buka
+        date tanggal_tutup
+        time batas_input
+        string menu_makanan
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    PESANAN_MAKANS {
+        bigint id PK
+        bigint user_id FK
+        bigint rombel_id FK
+        bigint periode_makan_id FK
+        string nama_perwakilan
+        integer jumlah
+        text catatan
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    NOTULENSIS {
+        bigint id PK
+        string judul
+        bigint ustadz_id FK
+        string kategori
+        date tanggal
+        text ringkasan
+        text poin_penting
+        string file_path
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    PERTANYAANS {
+        bigint id PK
+        bigint user_id FK
+        string kategori
+        text isi
+        boolean is_anonim
+        enum status "menunggu, dijawab"
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    JAWABANS {
+        bigint id PK
+        bigint pertanyaan_id FK
+        bigint ustadz_id FK
+        text isi
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    ABSENSIS {
+        bigint id PK
+        bigint user_id FK "murid yang diabsen"
+        bigint jadwal_id FK
+        bigint pendamping_id FK "pendamping pencatat"
+        time waktu
+        enum status "hadir, izin, sakit, alfa"
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    GURUS {
+        bigint id PK "data master pendamping"
+        string nama UK
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    PEMBAGIAN_RUANGANS {
+        bigint id PK
+        bigint jadwal_id FK
+        string nama_ruang
+        string rombel_1
+        string rombel_2
+        bigint pendamping_id FK
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    DOKUMENTASI_HALAQAHS {
+        bigint id PK
+        string judul
+        string foto_path
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    ROMBELS ||--o{ USERS : memiliki
+    ROMBELS ||--o{ PESANAN_MAKANS : dipesan_oleh
+    USERS ||--o{ PESANAN_MAKANS : membuat
+    PERIODE_MAKANS ||--o{ PESANAN_MAKANS : periode
+    USERS ||--o{ PERTANYAANS : mengajukan
+    PERTANYAANS ||--o{ JAWABANS : dijawab_dengan
+    USTADZS ||--o{ JAWABANS : menjawab
+    USTADZS ||--o{ JADWALS : mengisi
+    USTADZS ||--o{ NOTULENSIS : pemateri
+    USERS ||--o{ ABSENSIS : murid_diabsen
+    JADWALS ||--o{ ABSENSIS : memiliki_absensi
+    GURUS ||--o{ ABSENSIS : pendamping_mencatat
+    JADWALS ||--o{ PEMBAGIAN_RUANGANS : dibagi_ke
+    GURUS ||--o{ PEMBAGIAN_RUANGANS : mendampingi
+
+%% Catatan rancangan:
+%% - Tabel gurus yang sudah ada dipakai sebagai data master pendamping.
+%% - Di pembagian_ruangans, ganti teks guru_pendamping dengan pendamping_id FK.
+%% - Tambahkan pendamping_id FK pada absensis untuk menyimpan siapa yang mengabsen.
+%% - Kolom absensis.user_id tetap menunjukkan murid yang diabsen.
+%% - Data Excel absensi dapat menampilkan nama dari pendamping_id.
+%% - pengumumans dan dokumentasi_halaqahs berdiri sendiri pada skema saat ini.
+%% - Jadwals.pendamping adalah teks saat ini; hapus setelah penugasan dipindah ke tabel pembagian_ruangans.

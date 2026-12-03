@@ -1,0 +1,182 @@
+digraph KURMA_ERD {
+  graph [rankdir=LR, bgcolor="#f4f8f5", pad="0.35", nodesep="0.45", ranksep="0.85", splines=ortho, fontname="Arial", fontsize=26, labelloc=t, label="ERD KURMA - Pengajian Malam SMK Wikrama Bogor\n\n"];
+  node [shape=plain, fontname="Arial"];
+  edge [dir=none, color="#537d67", penwidth=1.5, fontname="Arial", fontsize=10, fontcolor="#355c45", labeldistance=1.4];
+
+  rombels [label=<
+    <TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="7" COLOR="#c9d8cf">
+      <TR><TD BGCOLOR="#0f442c" COLSPAN="2"><FONT COLOR="white"><B>rombels</B></FONT></TD></TR>
+      <TR><TD ALIGN="LEFT"><B>PK</B></TD><TD ALIGN="LEFT">id : bigint</TD></TR>
+      <TR><TD></TD><TD ALIGN="LEFT">nama : string</TD></TR>
+      <TR><TD></TD><TD ALIGN="LEFT">created_at, updated_at</TD></TR>
+    </TABLE>>];
+
+  users [label=<
+    <TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="7" COLOR="#c9d8cf">
+      <TR><TD BGCOLOR="#0f442c" COLSPAN="2"><FONT COLOR="white"><B>users</B></FONT></TD></TR>
+      <TR><TD ALIGN="LEFT"><B>PK</B></TD><TD ALIGN="LEFT">id : bigint</TD></TR>
+      <TR><TD ALIGN="LEFT"><B>FK</B></TD><TD ALIGN="LEFT">rombel_id : bigint, nullable</TD></TR>
+      <TR><TD></TD><TD ALIGN="LEFT">name, email (unique), nis (unique)</TD></TR>
+      <TR><TD></TD><TD ALIGN="LEFT">kelas, role, jenis_kelamin</TD></TR>
+      <TR><TD></TD><TD ALIGN="LEFT">foto, google_id, password</TD></TR>
+      <TR><TD></TD><TD ALIGN="LEFT">email_verified_at, remember_token</TD></TR>
+      <TR><TD></TD><TD ALIGN="LEFT">created_at, updated_at</TD></TR>
+    </TABLE>>];
+
+  ustadzs [label=<
+    <TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="7" COLOR="#c9d8cf">
+      <TR><TD BGCOLOR="#0f442c" COLSPAN="2"><FONT COLOR="white"><B>ustadzs</B></FONT></TD></TR>
+      <TR><TD ALIGN="LEFT"><B>PK</B></TD><TD ALIGN="LEFT">id : bigint</TD></TR>
+      <TR><TD></TD><TD ALIGN="LEFT">nama : string</TD></TR>
+      <TR><TD></TD><TD ALIGN="LEFT">foto : string, nullable</TD></TR>
+      <TR><TD></TD><TD ALIGN="LEFT">bio : text, nullable</TD></TR>
+      <TR><TD></TD><TD ALIGN="LEFT">created_at, updated_at</TD></TR>
+    </TABLE>>];
+
+  jadwals [label=<
+    <TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="7" COLOR="#c9d8cf">
+      <TR><TD BGCOLOR="#0f442c" COLSPAN="2"><FONT COLOR="white"><B>jadwals</B></FONT></TD></TR>
+      <TR><TD ALIGN="LEFT"><B>PK</B></TD><TD ALIGN="LEFT">id : bigint</TD></TR>
+      <TR><TD ALIGN="LEFT"><B>FK</B></TD><TD ALIGN="LEFT">ustadz_id : bigint</TD></TR>
+      <TR><TD></TD><TD ALIGN="LEFT">tanggal : date</TD></TR>
+      <TR><TD></TD><TD ALIGN="LEFT">waktu_mulai, waktu_selesai : time</TD></TR>
+      <TR><TD></TD><TD ALIGN="LEFT">tema, tempat : string</TD></TR>
+      <TR><TD></TD><TD ALIGN="LEFT">status : enum</TD></TR>
+      <TR><TD></TD><TD ALIGN="LEFT">peserta, penanggung_jawab : string</TD></TR>
+      <TR><TD></TD><TD ALIGN="LEFT">pendamping : text (lama)</TD></TR>
+      <TR><TD></TD><TD ALIGN="LEFT">tahun_pelajaran : string</TD></TR>
+      <TR><TD></TD><TD ALIGN="LEFT">created_at, updated_at</TD></TR>
+    </TABLE>>];
+
+  pengumumans [label=<
+    <TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="7" COLOR="#c9d8cf">
+      <TR><TD BGCOLOR="#0f442c" COLSPAN="2"><FONT COLOR="white"><B>pengumumans</B></FONT></TD></TR>
+      <TR><TD ALIGN="LEFT"><B>PK</B></TD><TD ALIGN="LEFT">id : bigint</TD></TR>
+      <TR><TD></TD><TD ALIGN="LEFT">judul : string</TD></TR>
+      <TR><TD></TD><TD ALIGN="LEFT">isi : text</TD></TR>
+      <TR><TD></TD><TD ALIGN="LEFT">tanggal : date</TD></TR>
+      <TR><TD></TD><TD ALIGN="LEFT">created_at, updated_at</TD></TR>
+    </TABLE>>];
+
+  dokumentasi_halaqahs [label=<
+    <TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="7" COLOR="#c9d8cf">
+      <TR><TD BGCOLOR="#0f442c" COLSPAN="2"><FONT COLOR="white"><B>dokumentasi_halaqahs</B></FONT></TD></TR>
+      <TR><TD ALIGN="LEFT"><B>PK</B></TD><TD ALIGN="LEFT">id : bigint</TD></TR>
+      <TR><TD></TD><TD ALIGN="LEFT">judul : string(150)</TD></TR>
+      <TR><TD></TD><TD ALIGN="LEFT">foto_path : string</TD></TR>
+      <TR><TD></TD><TD ALIGN="LEFT">created_at, updated_at</TD></TR>
+    </TABLE>>];
+
+  periode_makans [label=<
+    <TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="7" COLOR="#c9d8cf">
+      <TR><TD BGCOLOR="#0f442c" COLSPAN="2"><FONT COLOR="white"><B>periode_makans</B></FONT></TD></TR>
+      <TR><TD ALIGN="LEFT"><B>PK</B></TD><TD ALIGN="LEFT">id : bigint</TD></TR>
+      <TR><TD></TD><TD ALIGN="LEFT">tanggal_buka, tanggal_tutup : date</TD></TR>
+      <TR><TD></TD><TD ALIGN="LEFT">batas_input : time</TD></TR>
+      <TR><TD></TD><TD ALIGN="LEFT">menu_makanan : string, nullable</TD></TR>
+      <TR><TD></TD><TD ALIGN="LEFT">created_at, updated_at</TD></TR>
+    </TABLE>>];
+
+  pesanan_makans [label=<
+    <TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="7" COLOR="#c9d8cf">
+      <TR><TD BGCOLOR="#0f442c" COLSPAN="2"><FONT COLOR="white"><B>pesanan_makans</B></FONT></TD></TR>
+      <TR><TD ALIGN="LEFT"><B>PK</B></TD><TD ALIGN="LEFT">id : bigint</TD></TR>
+      <TR><TD ALIGN="LEFT"><B>FK</B></TD><TD ALIGN="LEFT">user_id, rombel_id : bigint</TD></TR>
+      <TR><TD ALIGN="LEFT"><B>FK</B></TD><TD ALIGN="LEFT">periode_makan_id : bigint</TD></TR>
+      <TR><TD></TD><TD ALIGN="LEFT">nama_perwakilan : string, nullable*</TD></TR>
+      <TR><TD></TD><TD ALIGN="LEFT">jumlah : integer</TD></TR>
+      <TR><TD></TD><TD ALIGN="LEFT">catatan : text, nullable</TD></TR>
+      <TR><TD></TD><TD ALIGN="LEFT">created_at, updated_at</TD></TR>
+    </TABLE>>];
+
+  pendamping [label=<
+    <TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="7" COLOR="#e9c15c">
+      <TR><TD BGCOLOR="#b98200" COLSPAN="2"><FONT COLOR="white"><B>gurus (data pendamping)</B></FONT></TD></TR>
+      <TR><TD ALIGN="LEFT"><B>PK</B></TD><TD ALIGN="LEFT">id : bigint</TD></TR>
+      <TR><TD></TD><TD ALIGN="LEFT">nama : string (unique)</TD></TR>
+      <TR><TD></TD><TD ALIGN="LEFT">created_at, updated_at</TD></TR>
+      <TR><TD BGCOLOR="#fff5d9" COLSPAN="2"><FONT POINT-SIZE="10">Tabel master sudah ada; relasi pendamping ditambahkan</FONT></TD></TR>
+    </TABLE>>];
+
+  absensis [label=<
+    <TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="7" COLOR="#e9c15c">
+      <TR><TD BGCOLOR="#b98200" COLSPAN="2"><FONT COLOR="white"><B>absensis</B></FONT></TD></TR>
+      <TR><TD ALIGN="LEFT"><B>PK</B></TD><TD ALIGN="LEFT">id : bigint</TD></TR>
+      <TR><TD ALIGN="LEFT"><B>FK</B></TD><TD ALIGN="LEFT">user_id : murid</TD></TR>
+      <TR><TD ALIGN="LEFT"><B>FK</B></TD><TD ALIGN="LEFT">jadwal_id : bigint</TD></TR>
+      <TR><TD ALIGN="LEFT"><B>FK</B></TD><TD ALIGN="LEFT">pendamping_id : pencatat (baru)</TD></TR>
+      <TR><TD></TD><TD ALIGN="LEFT">waktu : time, nullable</TD></TR>
+      <TR><TD></TD><TD ALIGN="LEFT">status : hadir / izin / sakit / alfa</TD></TR>
+      <TR><TD></TD><TD ALIGN="LEFT">created_at, updated_at</TD></TR>
+    </TABLE>>];
+
+  pembagian_ruangans [label=<
+    <TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="7" COLOR="#e9c15c">
+      <TR><TD BGCOLOR="#b98200" COLSPAN="2"><FONT COLOR="white"><B>pembagian_ruangans</B></FONT></TD></TR>
+      <TR><TD ALIGN="LEFT"><B>PK</B></TD><TD ALIGN="LEFT">id : bigint</TD></TR>
+      <TR><TD ALIGN="LEFT"><B>FK</B></TD><TD ALIGN="LEFT">jadwal_id : bigint, nullable</TD></TR>
+      <TR><TD ALIGN="LEFT"><B>FK</B></TD><TD ALIGN="LEFT">pendamping_id : bigint (baru)</TD></TR>
+      <TR><TD></TD><TD ALIGN="LEFT">nama_ruang : string</TD></TR>
+      <TR><TD></TD><TD ALIGN="LEFT">rombel_1, rombel_2 : string, nullable</TD></TR>
+      <TR><TD></TD><TD ALIGN="LEFT">created_at, updated_at</TD></TR>
+      <TR><TD BGCOLOR="#fff5d9" COLSPAN="2"><FONT POINT-SIZE="10">Menggantikan kolom teks guru_pendamping</FONT></TD></TR>
+    </TABLE>>];
+
+  pertanyaans [label=<
+    <TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="7" COLOR="#c9d8cf">
+      <TR><TD BGCOLOR="#0f442c" COLSPAN="2"><FONT COLOR="white"><B>pertanyaans</B></FONT></TD></TR>
+      <TR><TD ALIGN="LEFT"><B>PK</B></TD><TD ALIGN="LEFT">id : bigint</TD></TR>
+      <TR><TD ALIGN="LEFT"><B>FK</B></TD><TD ALIGN="LEFT">user_id : bigint</TD></TR>
+      <TR><TD></TD><TD ALIGN="LEFT">kategori : string</TD></TR>
+      <TR><TD></TD><TD ALIGN="LEFT">isi : text</TD></TR>
+      <TR><TD></TD><TD ALIGN="LEFT">is_anonim : boolean</TD></TR>
+      <TR><TD></TD><TD ALIGN="LEFT">status : menunggu / dijawab</TD></TR>
+      <TR><TD></TD><TD ALIGN="LEFT">created_at, updated_at</TD></TR>
+    </TABLE>>];
+
+  jawabans [label=<
+    <TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="7" COLOR="#c9d8cf">
+      <TR><TD BGCOLOR="#0f442c" COLSPAN="2"><FONT COLOR="white"><B>jawabans</B></FONT></TD></TR>
+      <TR><TD ALIGN="LEFT"><B>PK</B></TD><TD ALIGN="LEFT">id : bigint</TD></TR>
+      <TR><TD ALIGN="LEFT"><B>FK</B></TD><TD ALIGN="LEFT">pertanyaan_id : bigint</TD></TR>
+      <TR><TD ALIGN="LEFT"><B>FK</B></TD><TD ALIGN="LEFT">ustadz_id : bigint</TD></TR>
+      <TR><TD></TD><TD ALIGN="LEFT">isi : text</TD></TR>
+      <TR><TD></TD><TD ALIGN="LEFT">created_at, updated_at</TD></TR>
+    </TABLE>>];
+
+  notulensis [label=<
+    <TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="7" COLOR="#c9d8cf">
+      <TR><TD BGCOLOR="#0f442c" COLSPAN="2"><FONT COLOR="white"><B>notulensis</B></FONT></TD></TR>
+      <TR><TD ALIGN="LEFT"><B>PK</B></TD><TD ALIGN="LEFT">id : bigint</TD></TR>
+      <TR><TD ALIGN="LEFT"><B>FK</B></TD><TD ALIGN="LEFT">ustadz_id : bigint</TD></TR>
+      <TR><TD></TD><TD ALIGN="LEFT">judul, kategori : string</TD></TR>
+      <TR><TD></TD><TD ALIGN="LEFT">tanggal : date</TD></TR>
+      <TR><TD></TD><TD ALIGN="LEFT">ringkasan : text</TD></TR>
+      <TR><TD></TD><TD ALIGN="LEFT">poin_penting : text, nullable</TD></TR>
+      <TR><TD></TD><TD ALIGN="LEFT">file_path : string, nullable</TD></TR>
+      <TR><TD></TD><TD ALIGN="LEFT">created_at, updated_at</TD></TR>
+    </TABLE>>];
+
+  { rank=same; rombels; users; ustadzs; pengumumans; dokumentasi_halaqahs; }
+  { rank=same; periode_makans; pesanan_makans; pendamping; }
+  { rank=same; absensis; pembagian_ruangans; pertanyaans; }
+  { rank=same; jadwals; jawabans; notulensis; }
+
+  rombels -> users [label="rombel_id", taillabel="1", headlabel="N"];
+  rombels -> pesanan_makans [label="rombel_id", taillabel="1", headlabel="N"];
+  users -> pesanan_makans [label="user_id", taillabel="1", headlabel="N"];
+  periode_makans -> pesanan_makans [label="periode_makan_id", taillabel="1", headlabel="N"];
+  users -> absensis [label="user_id (murid)", taillabel="1", headlabel="N"];
+  pendamping -> absensis [label="pendamping_id (pencatat)", taillabel="1", headlabel="N", color="#b98200", fontcolor="#8a6200"];
+  jadwals -> absensis [label="jadwal_id", taillabel="1", headlabel="N"];
+  jadwals -> pembagian_ruangans [label="jadwal_id", taillabel="1", headlabel="N"];
+  pendamping -> pembagian_ruangans [label="pendamping_id", taillabel="1", headlabel="N", color="#b98200", fontcolor="#8a6200"];
+  users -> pertanyaans [label="user_id", taillabel="1", headlabel="N"];
+  pertanyaans -> jawabans [label="pertanyaan_id", taillabel="1", headlabel="N"];
+  ustadzs -> jawabans [label="ustadz_id", taillabel="1", headlabel="N"];
+  ustadzs -> jadwals [label="ustadz_id", taillabel="1", headlabel="N"];
+  ustadzs -> notulensis [label="ustadz_id", taillabel="1", headlabel="N"];
+
+  note [shape=note, style=filled, fillcolor="#fff5d9", color="#e9c15c", fontname="Arial", fontsize=12, label="Keterangan\nKuning = perubahan untuk pendamping\nuser_id pada absensis = murid yang diabsen\npendamping_id = pendamping yang mencatat\nNama pendamping dapat dimuat ke Excel dari relasi ini\n* nama_perwakilan ada pada migration project terbaru"];
+  note -> absensis [style=invis];
+}
