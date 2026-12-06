@@ -13,7 +13,7 @@
                 </div>
 
                 <a href="{{ route('admin.notulensis.index') }}" class="btn btn-inst-outline btn-sm">
-                    <i class="fa-solid fa-arrow-left me-1"></i> Kembali
+                    Kembali
                 </a>
             </div>
 
@@ -122,7 +122,7 @@
                     <div class="d-flex justify-content-end gap-2 mt-4 pt-3 border-top">
                         <a href="{{ route('admin.notulensis.index') }}" class="btn btn-inst-outline">Batal</a>
                         <button type="submit" class="btn btn-kurma-primary">
-                            <i class="fa-solid fa-save me-1"></i> Terbitkan Notulensi
+                            Terbitkan Notulensi
                         </button>
                     </div>
                 </form>

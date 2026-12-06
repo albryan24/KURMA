@@ -24,7 +24,7 @@ class RekapPresensiExport implements FromCollection, ShouldAutoSize, WithHeading
 
     public function headings(): array
     {
-        return ['No', 'Nama Santri', 'NIS', 'Rombel', 'Kelas', 'Status Kehadiran'];
+        return ['No', 'Jenis', 'Nama', 'NIS', 'Rombel', 'Kelas', 'Status Kehadiran', 'Waktu'];
     }
 
     public function map(mixed $row): array
@@ -33,11 +33,13 @@ class RekapPresensiExport implements FromCollection, ShouldAutoSize, WithHeading
 
         return [
             $this->no,
+            $row['jenis'],
             $row['nama'],
             $row['nis'],
             $row['rombel'],
             $row['kelas'],
             $row['status'],
+            $row['waktu'],
         ];
     }
 

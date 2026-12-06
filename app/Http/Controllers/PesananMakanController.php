@@ -8,6 +8,8 @@ use App\Models\Rombel;
 use App\Exports\PesananMakanExport;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Carbon;
 use Maatwebsite\Excel\Facades\Excel;
 use SimpleSoftwareIO\QrCode\Facades\QrCode;
 use Yajra\DataTables\Facades\DataTables;
@@ -23,19 +25,15 @@ class PesananMakanController extends Controller
 
         // 1. Ambil Periode Makan Aktif Terakhir
         $periode = PeriodeMakan::latest()->first();
+        $periodeTerbuka = $this->periodeMasihTerbuka($periode);
 
-        $rombelOptions = Rombel::JURUSAN_OPTIONS;
-        $selectedRombelNama = $this->normalizeRombelOption($request->query('rombel_nama'))
-            ?? $this->normalizeRombelOption($user->rombel?->nama);
-
-        if (!$selectedRombelNama && $periode) {
-            $orderTerakhir = PesananMakan::with('rombel')
-                ->where('user_id', $user->id)
-                ->where('periode_makan_id', $periode->id)
-                ->latest()
-                ->first();
-            $selectedRombelNama = $this->normalizeRombelOption($orderTerakhir?->rombel?->nama);
-        }
+        $rombelAkun = $this->normalizeRombelOption($user->rombel?->nama);
+        $rombelOptions = $user->role === 'admin'
+            ? Rombel::JURUSAN_OPTIONS
+            : array_filter([$rombelAkun]);
+        $selectedRombelNama = $user->role === 'admin'
+            ? $this->normalizeRombelOption($request->query('rombel_nama'))
+            : $rombelAkun;
 
         $rombelTerpilih = $selectedRombelNama && $this->normalizeRombelOption($user->rombel?->nama) === $selectedRombelNama
             ? $user->rombel
@@ -50,6 +48,9 @@ class PesananMakanController extends Controller
                 ->latest()
                 ->first();
         }
+        $bisaEditPesanan = ! $pesananUser
+            || $user->role === 'admin'
+            || $pesananUser->user_id === $user->id;
 
         // 3. Generate Live QR Code menggunakan package simple-qrcode
         $qrContent = $pesananUser
@@ -62,15 +63,21 @@ class PesananMakanController extends Controller
 
         // 4. Daftar Seluruh Pesanan Rombel (Tabel Bawah)
         $pesananList = PesananMakan::with(['user', 'rombel', 'periodeMakan'])
+            ->when($periode, fn ($query) => $query->where('periode_makan_id', $periode->id))
             ->latest()
             ->paginate(8);
 
         // 5. Total Porsi Keseluruhan
-        $totalPorsiSemua = PesananMakan::sum('jumlah');
+        $totalPorsiSemua = PesananMakan::when($periode, fn ($query) => $query->where('periode_makan_id', $periode->id))
+            ->sum('jumlah');
+        $bisaMemesan = $periodeTerbuka && ($user->role === 'admin' || count($rombelOptions) > 0);
 
         return view('pesanan-makan.index', compact(
             'user',
             'periode',
+            'periodeTerbuka',
+            'bisaMemesan',
+            'bisaEditPesanan',
             'rombelOptions',
             'selectedRombelNama',
             'selectedRombelDisplay',
@@ -104,29 +111,46 @@ class PesananMakanController extends Controller
             return redirect()->back()->with('error', 'Belum ada periode pemesanan makan yang dibuka panitia.');
         }
 
+        if (! $this->periodeMasihTerbuka($periode)) {
+            return redirect()->back()->with('error', 'Periode pemesanan sudah ditutup atau belum dibuka.');
+        }
+
+        $rombelAkun = $this->normalizeRombelOption($user->rombel?->nama);
+        if ($user->role !== 'admin' && $validated['rombel_nama'] !== $rombelAkun) {
+            return redirect()->back()->with('error', 'Pesanan hanya dapat dikirim untuk rombel akun Anda.');
+        }
+
         preg_match('/^(.+?)\s+(\d+)$/', $validated['rombel_nama'], $jurusanMatch);
         $tingkat = ['10' => 'X', '11' => 'XI', '12' => 'XII'][$user->kelas] ?? 'X';
         $namaRombelLengkap = $jurusanMatch[1] . ' ' . $tingkat . '-' . $jurusanMatch[2];
-        $rombel = Rombel::firstOrCreate(['nama' => $namaRombelLengkap]);
-        $user->rombel_id = $rombel->id;
-        $user->kelas = ['X' => '10', 'XI' => '11', 'XII' => '12'][$tingkat];
-        $user->save();
+        $namaRombel = $user->rombel?->nama ?? $namaRombelLengkap;
 
-        // Simpan atau perbarui pesanan untuk rombel ini di periode aktif
-        PesananMakan::updateOrCreate(
-            [
-                'rombel_id' => $rombel->id,
-                'periode_makan_id' => $periode->id,
-            ],
-            [
-                'user_id' => $user->id,
-                'nama_perwakilan' => $validated['nama_perwakilan'],
-                'jumlah' => $validated['jumlah'],
-                'catatan' => $validated['catatan'] ?? null,
-            ]
-        );
+        $pesananSebelumnya = PesananMakan::where('rombel_id', $user->rombel_id ?? 0)
+            ->where('periode_makan_id', $periode->id)
+            ->first();
+        if ($user->role !== 'admin' && $pesananSebelumnya && $pesananSebelumnya->user_id !== $user->id) {
+            return redirect()->back()->with('error', 'Pesanan rombel ini sudah dikirim oleh perwakilan lain. Hubungi admin untuk perubahan.');
+        }
 
-        return redirect()->route('pesanan-makan.index', ['rombel_nama' => $rombel->nama])->with('success', 'Pesanan makan rombel berhasil disimpan!');
+        DB::transaction(function () use ($validated, $periode, $user, $namaRombel) {
+            $rombel = Rombel::firstOrCreate(['nama' => $namaRombel]);
+
+            // Satu rombel hanya memiliki satu rekap untuk setiap periode makan.
+            PesananMakan::updateOrCreate(
+                [
+                    'rombel_id' => $rombel->id,
+                    'periode_makan_id' => $periode->id,
+                ],
+                [
+                    'user_id' => $user->id,
+                    'nama_perwakilan' => $validated['nama_perwakilan'],
+                    'jumlah' => $validated['jumlah'],
+                    'catatan' => $validated['catatan'] ?? null,
+                ]
+            );
+        });
+
+        return redirect()->route('pesanan-makan.index', ['rombel_nama' => $namaRombel])->with('success', 'Pesanan makan rombel berhasil disimpan!');
     }
 
     /**
@@ -139,6 +163,10 @@ class PesananMakanController extends Controller
         // Hanya pembuat pesanan atau admin yang dapat mengubahnya.
         if (Auth::user()->role !== 'admin' && $pesanan->user_id !== Auth::id()) {
             return redirect()->back()->with('error', 'Anda tidak memiliki hak untuk mengubah pesanan ini.');
+        }
+
+        if (Auth::user()->role !== 'admin' && ! $this->periodeMasihTerbuka($pesanan->periodeMakan)) {
+            return redirect()->back()->with('error', 'Periode pemesanan sudah ditutup. Hubungi admin untuk koreksi.');
         }
 
         $validated = $request->validate([
@@ -165,6 +193,10 @@ class PesananMakanController extends Controller
             return redirect()->back()->with('error', 'Anda tidak berhak menghapus pesanan ini.');
         }
 
+        if (Auth::user()->role !== 'admin' && ! $this->periodeMasihTerbuka($pesanan->periodeMakan)) {
+            return redirect()->back()->with('error', 'Periode pemesanan sudah ditutup. Hubungi admin untuk koreksi.');
+        }
+
         $pesanan->delete();
 
         return redirect()->back()->with('success', 'Pesanan makan berhasil dibatalkan/dihapus.');
@@ -186,6 +218,21 @@ class PesananMakanController extends Controller
         }
 
         return null;
+    }
+
+    // Periode dapat dipesan hanya pada rentang tanggal dan sebelum batas jam WIB.
+    private function periodeMasihTerbuka(?PeriodeMakan $periode): bool
+    {
+        if (! $periode) {
+            return false;
+        }
+
+        $sekarang = Carbon::now('Asia/Jakarta');
+        $tanggal = $sekarang->toDateString();
+
+        return $tanggal >= $periode->tanggal_buka
+            && $tanggal <= $periode->tanggal_tutup
+            && $sekarang->format('H:i:s') <= $periode->batas_input;
     }
 
     /**
@@ -214,8 +261,8 @@ class PesananMakanController extends Controller
                     return '<form action="' . route('pesanan-makan.destroy', $row->id) . '" method="POST" style="display:inline-block">
                         ' . csrf_field() . '
                         ' . method_field('DELETE') . '
-                        <button type="submit" class="btn btn-outline-danger btn-sm" style="border-radius: 6px;" onclick="return confirm(\'Apakah Anda yakin ingin menghapus data pesanan ini?\')">
-                            <i class="fa-solid fa-trash"></i> Hapus
+                        <button type="submit" class="btn btn-outline-danger btn-sm" onclick="return confirm(\'Apakah Anda yakin ingin menghapus data pesanan ini?\')">
+                            <i data-lucide="trash-2"></i> Hapus
                         </button>
                     </form>';
                 })
@@ -255,7 +302,7 @@ class PesananMakanController extends Controller
         $validated = $request->validate([
             'tanggal_buka' => ['required', 'date'],
             'tanggal_tutup' => ['required', 'date', 'after_or_equal:tanggal_buka'],
-            'batas_input' => ['required'],
+            'batas_input' => ['required', 'date_format:H:i'],
             'menu_makanan' => ['required', 'string', 'max:255'],
         ], [
             'tanggal_buka.required' => 'Tanggal buka periode wajib diisi.',

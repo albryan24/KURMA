@@ -5,56 +5,28 @@
 @section('content')
 <div class="page-header-block">
     <div>
-        <h4 class="page-header-title">Kelola Tanya Ustadz &amp; Aspirasi</h4>
-        <p class="page-header-subtitle">Jawab pertanyaan santri agar tampil di halaman Tanya Ustadz</p>
+        <h4 class="kurma-title">Kelola Tanya Ustadz &amp; Aspirasi</h4>
+        <p class="kurma-subtitle">Jawab pertanyaan santri agar tampil di halaman Tanya Ustadz</p>
     </div>
     @if($totalMenunggu > 0)
-        <span class="badge bg-warning-subtle text-warning border border-warning-subtle px-3 py-2 rounded-pill fw-semibold">
-            <i class="fa-solid fa-bell me-1"></i>{{ $totalMenunggu }} Menunggu Jawaban
+        <span class="kurma-badge kurma-badge-warning">
+            {{ $totalMenunggu }} Menunggu Jawaban
         </span>
     @endif
 </div>
 
-<!-- ================= STATISTIK ================= -->
-<div class="row g-3 mb-4">
-    <div class="col-md-4">
-        <div class="card p-3 h-100">
-            <div class="d-flex align-items-center gap-3">
-                <div class="rounded-3 d-flex align-items-center justify-content-center flex-shrink-0" style="width:44px;height:44px;background:#eef4f0;color:#0f442c;">
-                    <i class="fa-regular fa-comments fs-5"></i>
-                </div>
-                <div>
-                    <div class="text-muted small">Total Pertanyaan Masuk</div>
-                    <div class="fs-4 fw-bold text-dark" style="font-variant-numeric: tabular-nums;">{{ $totalPertanyaan }} <small class="fs-6 text-muted fw-normal">Pertanyaan</small></div>
-                </div>
-            </div>
-        </div>
+<div class="kurma-summary-strip mb-4" style="grid-template-columns: repeat(3, minmax(0, 1fr));">
+    <div class="kurma-summary-item">
+        <div class="kurma-subtitle">Total Pertanyaan Masuk</div>
+        <div class="fs-5 fw-bold text-dark">{{ $totalPertanyaan }}</div>
     </div>
-    <div class="col-md-4">
-        <div class="card p-3 h-100">
-            <div class="d-flex align-items-center gap-3">
-                <div class="rounded-3 d-flex align-items-center justify-content-center flex-shrink-0" style="width:44px;height:44px;background:#fdf6e7;color:#9a6708;">
-                    <i class="fa-solid fa-clock fs-5"></i>
-                </div>
-                <div>
-                    <div class="text-muted small">Menunggu Dijawab</div>
-                    <div class="fs-4 fw-bold text-dark" style="font-variant-numeric: tabular-nums;">{{ $totalMenunggu }} <small class="fs-6 text-muted fw-normal">Pertanyaan</small></div>
-                </div>
-            </div>
-        </div>
+    <div class="kurma-summary-item">
+        <div class="kurma-subtitle">Menunggu Dijawab</div>
+        <div class="fs-5 fw-bold {{ $totalMenunggu > 0 ? 'text-danger' : 'text-dark' }}">{{ $totalMenunggu }}</div>
     </div>
-    <div class="col-md-4">
-        <div class="card p-3 h-100">
-            <div class="d-flex align-items-center gap-3">
-                <div class="rounded-3 d-flex align-items-center justify-content-center flex-shrink-0" style="width:44px;height:44px;background:#eef4f0;color:#0f442c;">
-                    <i class="fa-solid fa-check-circle fs-5"></i>
-                </div>
-                <div>
-                    <div class="text-muted small">Sudah Dijawab</div>
-                    <div class="fs-4 fw-bold text-dark" style="font-variant-numeric: tabular-nums;">{{ $totalDijawab }} <small class="fs-6 text-muted fw-normal">Pertanyaan</small></div>
-                </div>
-            </div>
-        </div>
+    <div class="kurma-summary-item">
+        <div class="kurma-subtitle">Sudah Dijawab</div>
+        <div class="fs-5 fw-bold text-dark">{{ $totalDijawab }}</div>
     </div>
 </div>
 

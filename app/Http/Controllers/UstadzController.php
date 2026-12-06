@@ -31,18 +31,18 @@ class UstadzController extends Controller
                     return $row->bio ? e(\Str::limit($row->bio, 80)) : '<span class="text-muted fst-italic">Belum ada bio</span>';
                 })
                 ->addColumn('jumlah_jadwal', function ($row) {
-                    return '<span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1 rounded-pill">' . $row->jadwals_count . ' jadwal</span>';
+                    return '<span class="kurma-badge kurma-badge-success">' . $row->jadwals_count . ' jadwal</span>';
                 })
                 ->addColumn('action', function ($row) {
                     $btnEdit = '<a href="' . route('admin.ustadzs.edit', $row->id) . '" class="btn btn-inst-outline btn-sm me-1">
-                        <i class="fa-solid fa-pen-to-square"></i> Edit
+                        <i data-lucide="pencil"></i> Edit
                     </a>';
 
                     $btnDelete = '<form action="' . route('admin.ustadzs.destroy', $row->id) . '" method="POST" style="display:inline-block">
                         ' . csrf_field() . '
                         ' . method_field('DELETE') . '
-                        <button type="submit" class="btn btn-outline-danger btn-sm" style="border-radius: 6px;" onclick="return confirm(\'Hapus data ustadz ini?\')">
-                            <i class="fa-solid fa-trash"></i> Hapus
+                        <button type="submit" class="btn btn-outline-danger btn-sm" onclick="return confirm(\'Hapus data ustadz ini?\')">
+                            <i data-lucide="trash-2"></i> Hapus
                         </button>
                     </form>';
 
@@ -131,11 +131,9 @@ class UstadzController extends Controller
 
     private function simpanFoto(Request $request): string
     {
-        $file = $request->file('foto');
-        $fileName = time() . '_' . preg_replace('/[^A-Za-z0-9_\-\.]/', '_', $file->getClientOriginalName());
-        Storage::disk('public')->putFileAs('ustadz', $file, $fileName);
+        $path = $request->file('foto')->store('ustadz', 'public');
 
-        return 'storage/ustadz/' . $fileName;
+        return 'storage/' . $path;
     }
 
     private function hapusFoto(Ustadz $ustadz): void
@@ -144,9 +142,7 @@ class UstadzController extends Controller
             return;
         }
 
-        $oldPath = preg_replace('#^(/)?storage/#', '', $ustadz->foto);
-        if (Storage::disk('public')->exists($oldPath)) {
-            Storage::disk('public')->delete($oldPath);
-        }
+        $oldPath = ltrim(str_replace('storage/', '', $ustadz->foto), '/');
+        Storage::disk('public')->delete($oldPath);
     }
 }

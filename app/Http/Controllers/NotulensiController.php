@@ -11,16 +11,14 @@ use Yajra\DataTables\Facades\DataTables;
 
 class NotulensiController extends Controller
 {
-    /**
-     * Tampilan Notulensi Kajian untuk Siswa / Santri 
-     */
+    // halaman notulensi buat siswa
     public function index(Request $request)
     {
         $kategoriList = ['Semua', 'Tafsir', 'Fiqih', 'Akhlak & Adab', 'Akidah', 'Muamalah', 'Sirah Nabawiyah'];
         $selectedKategori = $request->query('kategori', 'Semua');
         $search = $request->query('search');
 
-        // Query notulensi
+        // query notulensi
         $query = Notulensi::with('ustadz')->latest('tanggal');
 
         if ($selectedKategori && $selectedKategori !== 'Semua') {
@@ -39,7 +37,7 @@ class NotulensiController extends Controller
 
         $notulensis = $query->paginate(6)->withQueryString();
 
-        // Notulensi yang sedang aktif dibuka di sisi kanan
+        // notulensi yang lagi dibuka
         $selectedId = $request->query('detail');
         if ($selectedId) {
             $activeNotulensi = Notulensi::with('ustadz')->find($selectedId);
@@ -50,9 +48,7 @@ class NotulensiController extends Controller
         return view('notulensi.index', compact('notulensis', 'activeNotulensi', 'kategoriList', 'selectedKategori', 'search'));
     }
 
-    /**
-     * Tampilan Kelola Notulensi untuk Admin 
-     */
+    // kelola notulensi (admin)
     public function adminIndex(Request $request)
     {
         if ($request->ajax()) {
@@ -67,30 +63,28 @@ class NotulensiController extends Controller
                     return \Carbon\Carbon::parse($row->tanggal)->translatedFormat('d M Y');
                 })
                 ->addColumn('kategori_badge', function ($row) {
-                    return '<span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1 rounded-pill">' . e($row->kategori) . '</span>';
+                    return '<span class="kurma-badge kurma-badge-success">' . e($row->kategori) . '</span>';
                 })
                 ->addColumn('file_badge', function ($row) {
                     if ($row->file_path) {
-                        return '<a href="' . asset($row->file_path) . '" target="_blank" class="badge bg-danger text-white text-decoration-none px-2 py-1 rounded-pill">
-                            <i class="fa-solid fa-file-pdf me-1"></i> PDF
-                        </a>';
+                        return '<a href="' . asset($row->file_path) . '" target="_blank" class="kurma-badge kurma-badge-danger text-decoration-none">PDF</a>';
                     }
-                    return '<span class="badge bg-secondary-subtle text-secondary px-2 py-1 rounded-pill">Tidak Ada</span>';
+                    return '<span class="kurma-badge">Tidak Ada</span>';
                 })
                 ->addColumn('action', function ($row) {
-                    $btnDetail = '<a href="' . route('notulensi.index', ['detail' => $row->id]) . '" target="_blank" class="btn btn-inst-outline btn-sm me-1" title="Lihat Tampilan Santri" style="padding: 4px 8px;">
-                        <i class="fa-solid fa-eye"></i>
+                    $btnDetail = '<a href="' . route('notulensi.index', ['detail' => $row->id]) . '" target="_blank" class="btn btn-inst-outline btn-sm me-1" title="Lihat Tampilan Santri" aria-label="Lihat Tampilan Santri">
+                        <i data-lucide="eye"></i>
                     </a>';
 
-                    $btnEdit = '<a href="' . route('admin.notulensis.edit', $row->id) . '" class="btn btn-inst-outline btn-sm me-1" title="Edit" style="padding: 4px 8px;">
-                        <i class="fa-solid fa-pencil"></i>
+                    $btnEdit = '<a href="' . route('admin.notulensis.edit', $row->id) . '" class="btn btn-inst-outline btn-sm me-1" title="Edit" aria-label="Edit">
+                        <i data-lucide="pencil"></i>
                     </a>';
 
                     $btnDelete = '<form action="' . route('admin.notulensis.destroy', $row->id) . '" method="POST" style="display:inline-block">
                         ' . csrf_field() . '
                         ' . method_field('DELETE') . '
-                        <button type="submit" class="btn btn-outline-danger btn-sm" style="padding: 4px 8px; border-radius: 6px;" onclick="return confirm(\'Apakah Anda yakin ingin menghapus notulensi ini?\')" title="Hapus">
-                            <i class="fa-solid fa-trash"></i>
+                        <button type="submit" class="btn btn-outline-danger btn-sm" onclick="return confirm(\'Apakah Anda yakin ingin menghapus notulensi ini?\')" title="Hapus" aria-label="Hapus">
+                            <i data-lucide="trash-2"></i>
                         </button>
                     </form>';
 
@@ -107,9 +101,7 @@ class NotulensiController extends Controller
         return view('admin.notulensis.index', compact('totalNotulensi', 'totalUstadz', 'totalPdf'));
     }
 
-    /**
-     * Form Tambah Notulensi Baru (Admin)
-     */
+    // form tambah notulensi
     public function create()
     {
         $ustadzs = Ustadz::orderBy('nama')->get();
@@ -119,9 +111,7 @@ class NotulensiController extends Controller
         return view('admin.notulensis.create', compact('ustadzs', 'jadwals', 'kategoriList'));
     }
 
-    /**
-     * Simpan Notulensi Baru (Admin)
-     */
+    // simpan notulensi baru
     public function store(Request $request)
     {
         $validated = $request->validate([
@@ -132,7 +122,7 @@ class NotulensiController extends Controller
             'tanggal' => ['required', 'date'],
             'ringkasan' => ['required', 'string'],
             'poin_penting' => ['nullable', 'string'],
-            'file_pdf' => ['nullable', 'file', 'mimes:pdf', 'max:10240'], // Max 10MB
+            'file_pdf' => ['nullable', 'file', 'mimes:pdf', 'max:10240'], // maks 10MB
         ], [
             'judul.required' => 'Judul kajian wajib diisi.',
             'ustadz_id.required' => 'Pilih ustadz pemateri.',
@@ -143,12 +133,10 @@ class NotulensiController extends Controller
             'file_pdf.max' => 'Ukuran file PDF maksimal 10MB.',
         ]);
 
-        // Upload file PDF jika ada (mengikuti style BookController gramedia-mini)
+        // upload pdf kalau ada
         if ($request->hasFile('file_pdf')) {
-            $file = $request->file('file_pdf');
-            $fileName = time() . '_' . preg_replace('/[^A-Za-z0-9_\-\.]/', '_', $file->getClientOriginalName());
-            Storage::disk('public')->putFileAs('notulensi', $file, $fileName);
-            $validated['file_path'] = 'storage/notulensi/' . $fileName;
+            $path = $request->file('file_pdf')->store('notulensi', 'public');
+            $validated['file_path'] = 'storage/' . $path;
         }
 
         Notulensi::create($validated);
@@ -156,9 +144,7 @@ class NotulensiController extends Controller
         return redirect()->route('admin.notulensis.index')->with('success', 'Notulensi materi kajian berhasil diterbitkan!');
     }
 
-    /**
-     * Form Edit Notulensi (Admin)
-     */
+    // form edit notulensi
     public function edit($id)
     {
         $notulensi = Notulensi::findOrFail($id);
@@ -169,9 +155,7 @@ class NotulensiController extends Controller
         return view('admin.notulensis.edit', compact('notulensi', 'ustadzs', 'jadwals', 'kategoriList'));
     }
 
-    /**
-     * Perbarui Notulensi (Admin)
-     */
+    // simpan perubahan notulensi
     public function update(Request $request, $id)
     {
         $notulensi = Notulensi::findOrFail($id);
@@ -195,19 +179,15 @@ class NotulensiController extends Controller
             'file_pdf.max' => 'Ukuran file PDF maksimal 10MB.',
         ]);
 
-        // Jika upload PDF baru, hapus file lama (mengikuti BookController gramedia-mini)
+        // kalau ganti pdf, hapus file lama
         if ($request->hasFile('file_pdf')) {
             if ($notulensi->file_path) {
-                $oldPath = preg_replace('#^(/)?storage/#', '', $notulensi->file_path);
-                if (Storage::disk('public')->exists($oldPath)) {
-                    Storage::disk('public')->delete($oldPath);
-                }
+                $oldPath = ltrim(str_replace('storage/', '', $notulensi->file_path), '/');
+                Storage::disk('public')->delete($oldPath);
             }
 
-            $file = $request->file('file_pdf');
-            $fileName = time() . '_' . preg_replace('/[^A-Za-z0-9_\-\.]/', '_', $file->getClientOriginalName());
-            Storage::disk('public')->putFileAs('notulensi', $file, $fileName);
-            $validated['file_path'] = 'storage/notulensi/' . $fileName;
+            $path = $request->file('file_pdf')->store('notulensi', 'public');
+            $validated['file_path'] = 'storage/' . $path;
         }
 
         $notulensi->update($validated);
@@ -215,18 +195,14 @@ class NotulensiController extends Controller
         return redirect()->route('admin.notulensis.index')->with('success', 'Data notulensi kajian berhasil diperbarui!');
     }
 
-    /**
-     * Hapus Notulensi (Admin)
-     */
+    // hapus notulensi
     public function destroy($id)
     {
         $notulensi = Notulensi::findOrFail($id);
 
         if ($notulensi->file_path) {
-            $oldPath = preg_replace('#^(/)?storage/#', '', $notulensi->file_path);
-            if (Storage::disk('public')->exists($oldPath)) {
-                Storage::disk('public')->delete($oldPath);
-            }
+            $oldPath = ltrim(str_replace('storage/', '', $notulensi->file_path), '/');
+            Storage::disk('public')->delete($oldPath);
         }
 
         $notulensi->delete();

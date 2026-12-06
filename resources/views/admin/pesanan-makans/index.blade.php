@@ -5,57 +5,24 @@
 @section('content')
 <div class="page-header-block">
     <div>
-        <h4 class="page-header-title">Kelola Pemesanan Makan &amp; Periode</h4>
-        <p class="page-header-subtitle">Atur periode pembukaan konsumsi dan pantau rekap pesanan per rombel</p>
+        <h4 class="kurma-title">Kelola Pemesanan Makan &amp; Periode</h4>
+        <p class="kurma-subtitle">Atur periode pembukaan konsumsi dan pantau rekap pesanan per rombel</p>
     </div>
 </div>
 
-<div class="row g-3 mb-4">
-    <div class="col-md-4">
-        <div class="card p-3 h-100">
-            <div class="d-flex align-items-center gap-3">
-                <div class="rounded-3 d-flex align-items-center justify-content-center flex-shrink-0" style="width:44px;height:44px;background:#eef4f0;color:#0f442c;">
-                    <i class="fa-solid fa-utensils fs-5"></i>
-                </div>
-                <div>
-                    <div class="text-muted small">Total Porsi Terpesan</div>
-                    <div class="fs-4 fw-bold text-dark" style="font-variant-numeric: tabular-nums;">{{ $totalPorsi }} <small class="fs-6 text-muted fw-normal">Porsi</small></div>
-                </div>
-            </div>
-        </div>
+<div class="kurma-summary-strip mb-4" style="grid-template-columns: repeat(3, minmax(0, 1fr));">
+    <div class="kurma-summary-item">
+        <div class="kurma-subtitle">Total Porsi Terpesan</div>
+        <div class="fs-5 fw-bold text-dark">{{ $totalPorsi }} porsi</div>
     </div>
-
-    <div class="col-md-4">
-        <div class="card p-3 h-100">
-            <div class="d-flex align-items-center gap-3">
-                <div class="rounded-3 d-flex align-items-center justify-content-center flex-shrink-0" style="width:44px;height:44px;background:#eef4f0;color:#0f442c;">
-                    <i class="fa-solid fa-users-rectangle fs-5"></i>
-                </div>
-                <div>
-                    <div class="text-muted small">Rombel Sudah Input</div>
-                    <div class="fs-4 fw-bold text-dark" style="font-variant-numeric: tabular-nums;">{{ $totalRombelMemesan }} <small class="fs-6 text-muted fw-normal">Kelas</small></div>
-                </div>
-            </div>
-        </div>
+    <div class="kurma-summary-item">
+        <div class="kurma-subtitle">Rombel Sudah Input</div>
+        <div class="fs-5 fw-bold text-dark">{{ $totalRombelMemesan }} kelas</div>
     </div>
-
-    <div class="col-md-4">
-        <div class="card p-3 h-100">
-            <div class="d-flex align-items-center gap-3">
-                <div class="rounded-3 d-flex align-items-center justify-content-center flex-shrink-0" style="width:44px;height:44px;background:#fdf6e7;color:#9a6708;">
-                    <i class="fa-solid fa-business-time fs-5"></i>
-                </div>
-                <div class="min-w-0">
-                    <div class="text-muted small">Menu Pengajian Aktif</div>
-                    <div class="fw-bold text-dark text-truncate" title="{{ $periode->menu_makanan ?? 'Belum Ditentukan' }}">
-                        {{ $periode->menu_makanan ?? 'Belum Ditentukan' }}
-                    </div>
-                    <div class="text-muted" style="font-size: 0.72rem;">
-                        Batas: {{ $periode ? date('H:i', strtotime($periode->batas_input)) . ' WIB' : '-' }} ({{ $periode ? \Carbon\Carbon::parse($periode->tanggal_tutup)->translatedFormat('d M') : '-' }})
-                    </div>
-                </div>
-            </div>
-        </div>
+    <div class="kurma-summary-item">
+        <div class="kurma-subtitle">Menu Pengajian Aktif</div>
+        <div class="fw-bold text-dark text-truncate" title="{{ $periode->menu_makanan ?? 'Belum Ditentukan' }}">{{ $periode->menu_makanan ?? 'Belum Ditentukan' }}</div>
+        <div class="kurma-subtitle">Batas: {{ $periode ? date('H:i', strtotime($periode->batas_input)) . ' WIB' : '-' }}</div>
     </div>
 </div>
 

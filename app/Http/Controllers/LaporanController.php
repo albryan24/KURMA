@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Exports\RekapPresensiExport;
 use App\Models\Absensi;
+use App\Models\AbsensiPendamping;
 use App\Models\Jadwal;
 use App\Models\Rombel;
 use App\Models\User;
@@ -32,7 +33,7 @@ class LaporanController extends Controller
         $data = $this->rekapDataSql($request);
         $fileName = 'rekap-presensi-' . $data['jadwal']?->tanggal . '.xlsx';
 
-        return Excel::download(new RekapPresensiExport($data['rows']), $fileName);
+        return Excel::download(new RekapPresensiExport($data['exportRows']), $fileName);
     }
 
     /**
@@ -117,8 +118,21 @@ class LaporanController extends Controller
                 'rombel' => $student->rombel?->nama ?? '-',
                 'kelas' => $student->kelas,
                 'status' => $labels[$status] ?? ucfirst($status),
+                'waktu' => $absensis->get($student->id)->waktu ?? null,
             ];
         })->all();
+
+        $pendampingAbsensis = $jadwal
+            ? AbsensiPendamping::with('guru')->where('jadwal_id', $jadwal->id)->get()
+            : collect();
+        $pendampingRows = $pendampingAbsensis->map(function ($absen) use ($labels) {
+            return [
+                'nama' => $absen->guru?->nama ?? '-',
+                'status' => $labels[$absen->status] ?? ucfirst($absen->status),
+                'waktu' => $absen->waktu ? substr($absen->waktu, 0, 5) : '-',
+            ];
+        })->all();
+        $exportRows = $this->gabungkanBarisEkspor($rows, $absensis, $pendampingRows);
 
         return compact(
             'jadwals',
@@ -134,6 +148,8 @@ class LaporanController extends Controller
             'belum',
             'persentase',
             'rows',
+            'pendampingRows',
+            'exportRows',
             'pendampingList'
         );
     }
@@ -244,8 +260,29 @@ class LaporanController extends Controller
                 'rombel' => $student->rombel?->nama ?? '-',
                 'kelas' => $student->kelas,
                 'status' => $labels[$status] ?? ucfirst($status),
+                'waktu' => $absensis->get($student->id)->waktu ?? null,
             ];
         })->all();
+
+        $pendampingRows = $jadwal
+            ? DB::select(
+                'SELECT g.nama, ap.status, ap.waktu
+                 FROM jadwal_pendamping jp
+                 INNER JOIN gurus g ON g.id = jp.guru_id
+                 LEFT JOIN absensi_pendamping ap ON ap.jadwal_id = jp.jadwal_id AND ap.guru_id = jp.guru_id
+                 WHERE jp.jadwal_id = ?
+                 ORDER BY g.nama ASC',
+                [$jadwal->id]
+            )
+            : [];
+        $pendampingRows = collect($pendampingRows)->map(function ($absen) use ($labels) {
+            return [
+                'nama' => $absen->nama,
+                'status' => $labels[$absen->status ?? 'belum'] ?? ucfirst($absen->status ?? 'belum'),
+                'waktu' => $absen->waktu ? substr($absen->waktu, 0, 5) : '-',
+            ];
+        })->all();
+        $exportRows = $this->gabungkanBarisEkspor($rows, $absensis, $pendampingRows);
 
         return compact(
             'jadwals',
@@ -261,7 +298,39 @@ class LaporanController extends Controller
             'belum',
             'persentase',
             'rows',
+            'pendampingRows',
+            'exportRows',
             'pendampingList'
         );
+    }
+
+    // Satukan data murid dan pendamping agar satu file ekspor memuat keduanya.
+    private function gabungkanBarisEkspor(array $rows, $absensis, array $pendampingRows): array
+    {
+        $muridRows = collect($rows)->map(function ($row) {
+            return [
+                'jenis' => 'Murid',
+                'nama' => $row['nama'],
+                'nis' => $row['nis'] ?? '-',
+                'rombel' => $row['rombel'],
+                'kelas' => $row['kelas'] ?? '-',
+                'status' => $row['status'],
+                'waktu' => $row['waktu'] ? substr($row['waktu'], 0, 5) : '-',
+            ];
+        });
+
+        $guruRows = collect($pendampingRows)->map(function ($row) {
+            return [
+                'jenis' => 'Guru Pendamping',
+                'nama' => $row['nama'],
+                'nis' => '-',
+                'rombel' => '-',
+                'kelas' => '-',
+                'status' => $row['status'],
+                'waktu' => $row['waktu'],
+            ];
+        });
+
+        return $muridRows->concat($guruRows)->all();
     }
 }

@@ -5,7 +5,7 @@
 @section('content')
 <div class="page-header-block">
     <div>
-        <a href="{{ route('admin.dokumentasi-halaqah.index') }}" class="text-decoration-none text-muted small"><i class="fa-solid fa-arrow-left me-1"></i> Kembali ke dokumentasi</a>
+        <a href="{{ route('admin.dokumentasi-halaqah.index') }}" class="text-decoration-none text-muted small">Kembali ke dokumentasi</a>
         <h4 class="page-header-title mt-2">Tambah Dokumentasi</h4>
         <p class="page-header-subtitle">Pilih foto kegiatan dan tulis judul yang akan terlihat di Beranda.</p>
     </div>
@@ -27,7 +27,7 @@
             </div>
             <div class="d-flex justify-content-end gap-2 pt-3 border-top">
                 <a href="{{ route('admin.dokumentasi-halaqah.index') }}" class="btn btn-inst-outline">Batal</a>
-                <button type="submit" class="btn btn-kurma-primary"><i class="fa-solid fa-floppy-disk me-1"></i> Simpan Dokumentasi</button>
+                <button type="submit" class="btn btn-kurma-primary">Simpan Dokumentasi</button>
             </div>
         </form>
     </div>

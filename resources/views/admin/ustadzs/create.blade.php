@@ -13,7 +13,7 @@
                 </div>
 
                 <a href="{{ route('admin.ustadzs.index') }}" class="btn btn-inst-outline btn-sm">
-                    <i class="fa-solid fa-arrow-left me-1"></i> Kembali
+                    Kembali
                 </a>
             </div>
 
@@ -38,9 +38,14 @@
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label fw-semibold small" for="foto">Foto Profil</label>
-                        <input type="file" id="foto" name="foto" class="form-control @error('foto') is-invalid @enderror" accept="image/jpeg,image/png,image/webp" />
-                        <small class="text-muted">Opsional. Format JPG, PNG, atau WEBP maksimal 2 MB.</small>
+                        <label class="form-label fw-semibold small" for="foto">Foto Profil Ustadz</label>
+                        <div class="d-flex align-items-center gap-3">
+                            <img id="previewFotoUstadz" src="" alt="Preview Foto" class="rounded-circle object-fit-cover border d-none" style="width: 56px; height: 56px;">
+                            <div class="flex-grow-1">
+                                <input type="file" id="foto" name="foto" class="form-control @error('foto') is-invalid @enderror" accept="image/jpeg,image/png,image/webp" />
+                                <small class="text-muted">Opsional. Format JPG, PNG, atau WEBP maksimal 2 MB.</small>
+                            </div>
+                        </div>
                         @error('foto')
                             <small class="text-danger mt-1 d-block">{{ $message }}</small>
                         @enderror
@@ -49,7 +54,7 @@
                     <div class="d-flex justify-content-end gap-2 mt-4 pt-3 border-top">
                         <a href="{{ route('admin.ustadzs.index') }}" class="btn btn-inst-outline">Batal</a>
                         <button type="submit" class="btn btn-kurma-primary">
-                            <i class="fa-solid fa-save me-1"></i> Simpan Ustadz
+                            Simpan Ustadz
                         </button>
                     </div>
                 </form>
@@ -58,3 +63,19 @@
     </div>
 </div>
 @endsection
+
+@push('scripts')
+<script>
+document.getElementById('foto')?.addEventListener('change', function (e) {
+    const file = e.target.files?.[0];
+    const preview = document.getElementById('previewFotoUstadz');
+    if (!file || !preview) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+        preview.src = ev.target.result;
+        preview.classList.remove('d-none');
+    };
+    reader.readAsDataURL(file);
+});
+</script>
+@endpush

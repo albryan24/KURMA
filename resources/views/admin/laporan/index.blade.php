@@ -149,21 +149,7 @@
     </div>
 </div>
 
-<div class="card border-0 shadow-sm">
-    <div class="card-header bg-white d-flex justify-content-between align-items-center flex-wrap gap-2">
-        <div>
-            <strong class="text-dark">Rincian Kehadiran</strong>
-            @if($jadwal)
-                <span class="text-muted small ms-1">
-                    {{ $jadwal->ustadz->nama ?? '-' }} · {{ \Carbon\Carbon::parse($jadwal->tanggal)->translatedFormat('d M Y') }}
-                </span>
-                @if(count($pendampingList))
-                    <span class="text-muted small d-block">Guru Pendamping: {{ implode(', ', $pendampingList) }}</span>
-                @endif
-            @endif
-        </div>
-        <span class="badge bg-light text-secondary border">{{ $belum }} belum tercatat</span>
-    </div>
+<div class="kurma-card overflow-hidden">
     <div class="table-responsive report-table-scroll">
         <table class="table table-hover align-middle mb-0" id="tabelLaporan">
             <thead>
@@ -191,15 +177,15 @@
                         </td>
                         <td class="text-center">
                             @if($status === 'hadir')
-                                <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2">Hadir</span>
+                                <span class="kurma-badge kurma-badge-success">Hadir</span>
                             @elseif($status === 'izin')
-                                <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-2">Izin</span>
+                                <span class="kurma-badge kurma-badge-info">Izin</span>
                             @elseif($status === 'sakit')
-                                <span class="badge bg-warning-subtle text-warning border border-warning-subtle rounded-pill px-2">Sakit</span>
+                                <span class="kurma-badge kurma-badge-warning">Sakit</span>
                             @elseif($status === 'alfa')
-                                <span class="badge bg-danger-subtle text-danger border border-danger-subtle rounded-pill px-2">Alfa</span>
+                                <span class="kurma-badge kurma-badge-danger">Alfa</span>
                             @else
-                                <span class="badge bg-light text-secondary border rounded-pill px-2">Belum</span>
+                                <span class="kurma-badge">Belum</span>
                             @endif
                         </td>
                         <td class="text-center text-muted">

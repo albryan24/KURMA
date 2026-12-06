@@ -8,8 +8,8 @@
         <h4 class="page-header-title">Dokumentasi &amp; Potret Halaqah</h4>
         <p class="page-header-subtitle">Foto dan judul di sini akan ditampilkan di Beranda pengguna.</p>
     </div>
-    <a href="{{ route('admin.dokumentasi-halaqah.create') }}" class="btn btn-kurma-primary d-inline-flex align-items-center gap-1">
-        <i class="fa-solid fa-plus"></i> Tambah Dokumentasi
+    <a href="{{ route('admin.dokumentasi-halaqah.create') }}" class="btn btn-kurma-primary">
+        Tambah Dokumentasi
     </a>
 </div>
 

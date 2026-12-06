@@ -107,6 +107,7 @@ Route::prefix('admin')
         Route::get('/absensis', [AbsensiController::class, 'index'])->name('absensis.index');
         Route::post('/absensis/manual', [AbsensiController::class, 'updateStatus'])->name('absensis.manual');
         Route::put('/absensis/{jadwal}/pendamping', [AbsensiController::class, 'updatePendamping'])->name('absensis.update-pendamping');
+        Route::put('/absensis/{jadwal}/pendamping/kehadiran', [AbsensiController::class, 'updateKehadiranPendamping'])->name('absensis.update-kehadiran-pendamping');
         Route::delete('/absensis/{id}', [AbsensiController::class, 'destroy'])->name('absensis.destroy');
 
         // Manajemen Data Siswa (Tahap 9)

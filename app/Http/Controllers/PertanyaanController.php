@@ -161,34 +161,33 @@ class PertanyaanController extends Controller
                     return '<span title="' . e($row->isi) . '">' . e(\Str::limit($row->isi, 70)) . '</span>';
                 })
                 ->addColumn('kategori_badge', function ($row) {
-                    return '<span class="badge" style="background:#f1f5f9;color:#475569;border:1px solid #e2e8f0;font-weight:500;font-size:0.75rem;">' . e($row->kategori) . '</span>';
+                    return '<span class="kurma-badge">' . e($row->kategori) . '</span>';
                 })
                 ->addColumn('status_badge', function ($row) {
                     if ($row->status === 'dijawab') {
-                        return '<span class="badge rounded-pill" style="background:#f0fdf4;color:#166534;border:1px solid #bbf7d0;font-weight:600;font-size:0.72rem;"><i class="fa-solid fa-check me-1"></i>Dijawab</span>';
+                        return '<span class="kurma-badge kurma-badge-success">Dijawab</span>';
                     }
-                    return '<span class="badge rounded-pill" style="background:#fffbeb;color:#92400e;border:1px solid #fde68a;font-weight:600;font-size:0.72rem;"><i class="fa-solid fa-clock me-1"></i>Menunggu</span>';
+                    return '<span class="kurma-badge kurma-badge-warning">Menunggu</span>';
                 })
                 ->editColumn('created_at', function ($row) {
                     return \Carbon\Carbon::parse($row->created_at)->timezone('Asia/Jakarta')->translatedFormat('d M Y, H:i') . ' WIB';
                 })
                 ->addColumn('action', function ($row) {
-                    $btnJawab = '<button type="button" class="btn btn-kurma btn-sm me-1 rounded-2 btn-jawab"
+                    $btnJawab = '<button type="button" class="btn btn-kurma-primary btn-sm me-1 btn-jawab"
                         data-id="' . $row->id . '"
                         data-isi="' . e($row->isi) . '"
                         data-kategori="' . e($row->kategori) . '"
                         data-status="' . $row->status . '"
                         data-jawaban="' . e($row->jawabans->first()?->isi ?? '') . '"
                         title="Jawab / Lihat Jawaban">
-                        <i class="fa-solid fa-' . ($row->status === 'dijawab' ? 'eye' : 'pen-to-square') . '"></i>
                         ' . ($row->status === 'dijawab' ? 'Lihat' : 'Jawab') . '
                     </button>';
 
                     $btnDelete = '<form action="' . route('admin.pertanyaans.destroy', $row->id) . '" method="POST" style="display:inline-block">
                         ' . csrf_field() . '
                         ' . method_field('DELETE') . '
-                        <button type="submit" class="btn btn-outline-danger btn-sm" style="border-radius: 6px;" onclick="return confirm(\'Hapus pertanyaan ini?\')">
-                            <i class="fa-solid fa-trash"></i>
+                        <button type="submit" class="btn btn-outline-danger btn-sm" onclick="return confirm(\'Hapus pertanyaan ini?\')" aria-label="Hapus pertanyaan">
+                            <i data-lucide="trash-2"></i>
                         </button>
                     </form>';
 

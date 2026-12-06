@@ -32,20 +32,20 @@ class JadwalController extends Controller
                 })
                 ->editColumn('status', function ($row) {
                     if ($row->status === 'akan_datang') {
-                        return '<span class="badge bg-success-subtle text-success border border-success-subtle px-3 py-1 rounded-pill">Akan Datang</span>';
+                        return '<span class="kurma-badge kurma-badge-success">Akan Datang</span>';
                     }
-                    return '<span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle px-3 py-1 rounded-pill">Selesai</span>';
+                    return '<span class="kurma-badge">Selesai</span>';
                 })
                 ->addColumn('action', function ($row) {
                     $btnEdit = '<a href="' . route('admin.jadwals.edit', $row->id) . '" class="btn btn-inst-outline btn-sm me-1">
-                        <i class="fa-solid fa-pen-to-square"></i> Edit
+                        <i data-lucide="pencil"></i> Edit
                     </a>';
 
                     $btnDelete = '<form action="' . route('admin.jadwals.destroy', $row->id) . '" method="POST" style="display:inline-block">
                         ' . csrf_field() . '
                         ' . method_field('DELETE') . '
-                        <button type="submit" class="btn btn-outline-danger btn-sm" style="border-radius: 6px;" onclick="return confirm(\'Apakah Anda yakin ingin menghapus jadwal ini?\')">
-                            <i class="fa-solid fa-trash"></i> Hapus
+                        <button type="submit" class="btn btn-outline-danger btn-sm" onclick="return confirm(\'Apakah Anda yakin ingin menghapus jadwal ini?\')">
+                            <i data-lucide="trash-2"></i> Hapus
                         </button>
                     </form>';
 
@@ -56,7 +56,7 @@ class JadwalController extends Controller
                         data-waktu="' . date('H:i', strtotime($row->waktu_mulai)) . ' - ' . date('H:i', strtotime($row->waktu_selesai)) . ' WIB"
                         data-tempat="' . e($row->tempat) . '"
                         data-status="' . ($row->status === 'akan_datang' ? 'Akan Datang' : 'Selesai') . '">
-                        <i class="fa-solid fa-eye"></i> Detail
+                        <i data-lucide="eye"></i> Detail
                     </button>';
 
                     return $btnDetail . $btnEdit . $btnDelete;

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Absensi;
+use App\Models\AbsensiPendamping;
 use App\Models\Guru;
 use App\Models\Jadwal;
 use App\Models\Rombel;
@@ -11,21 +12,18 @@ use Illuminate\Http\Request;
 
 class AbsensiController extends Controller
 {
-    /**
-     * Halaman Absensi Pengajian (manual per rombel)
-     */
+    // halaman absensi per rombel
     public function index(Request $request)
     {
-        // 1. Sesi absensi otomatis mengikuti jadwal terdekat, tanpa pilihan manual.
-        // Jika ada jadwal hari ini, jadwal tersebut akan terpilih lebih dulu.
-        $jadwal = Jadwal::with('ustadz')
+        // ambil jadwal terdekat (jadwal hari ini didahulukan)
+        $jadwal = Jadwal::with(['ustadz', 'pendampingGurus'])
             ->where('tanggal', '>=', now()->toDateString())
             ->orderBy('tanggal')
             ->orderBy('waktu_mulai')
             ->first()
-            ?? Jadwal::with('ustadz')->latest('tanggal')->first();
+            ?? Jadwal::with(['ustadz', 'pendampingGurus'])->latest('tanggal')->first();
 
-        // 3. Ambil Data Santri / Siswa (bukan admin) dengan query ringan & teroptimasi
+        // daftar santri (admin tidak ikut)
         $selectedRombelNama = $request->query('rombel');
         $studentsQuery = User::where('role', '!=', 'admin')
             ->select('id', 'name', 'nis', 'rombel_id', 'kelas', 'jenis_kelamin', 'foto')
@@ -33,7 +31,7 @@ class AbsensiController extends Controller
             ->orderBy('rombel_id')
             ->orderBy('name');
 
-        // Filter pencarian jika ada
+        // filter pencarian
         if ($request->filled('search')) {
             $search = $request->search;
             $studentsQuery->where(function ($q) use ($search) {
@@ -42,17 +40,17 @@ class AbsensiController extends Controller
             });
         }
 
-        // Filter kelas jika ada
+        // filter kelas
         if ($request->filled('kelas')) {
             $studentsQuery->where('kelas', $request->kelas);
         }
 
-        // Filter jenis kelamin jika ada
+        // filter jenis kelamin
         if ($request->filled('jenis_kelamin')) {
             $studentsQuery->where('jenis_kelamin', $request->jenis_kelamin);
         }
 
-        // Filter rombel jika dipilih
+        // filter rombel
         if ($request->filled('rombel_id')) {
             $studentsQuery->where('rombel_id', $request->rombel_id);
         } elseif ($request->filled('rombel')) {
@@ -60,10 +58,10 @@ class AbsensiController extends Controller
             $studentsQuery->where('rombel_id', $rombelId ?? 0);
         }
 
-        // Ambil data siswa dengan batasan aman agar tidak memakan memori berlebih
+        // ambil data siswa
         $allStudents = $studentsQuery->get();
 
-        // 4. Ambil Rekap Absensi untuk Jadwal Terpilih
+        // rekap absensi jadwal ini
         $absensis = collect();
         if ($jadwal) {
             $absensis = Absensi::where('jadwal_id', $jadwal->id)
@@ -72,7 +70,7 @@ class AbsensiController extends Controller
                 ->keyBy('user_id');
         }
 
-        // 5. Statistik Kehadiran Real-time
+        // hitung statistik kehadiran
         $totalPeserta = $allStudents->count();
         $hadirCount = $absensis->where('status', 'hadir')->count();
         $izinCount = $absensis->where('status', 'izin')->count();
@@ -80,13 +78,16 @@ class AbsensiController extends Controller
         $alfaCount = $absensis->where('status', 'alfa')->count();
         $belumHadirCount = max(0, $totalPeserta - ($hadirCount + $izinCount + $sakitCount + $alfaCount));
 
-        // 6. Data Rombel untuk dropdown filter
+        // rombel buat dropdown filter
         $rombels = Rombel::orderBy('nama')->get();
 
-        // 7. Daftar guru untuk pemilihan pendamping sesi
+        // guru buat pilih pendamping
         $gurus = Guru::orderBy('nama')->get();
+        $absensiPendamping = $jadwal
+            ? AbsensiPendamping::where('jadwal_id', $jadwal->id)->get()->keyBy('guru_id')
+            : collect();
 
-        // 7. Hitung total santri global & per gender untuk pill filter cepat
+        // total santri + putra/putri buat pill filter
         $totalSantriAll = User::where('role', '!=', 'admin')->count();
         $totalPutra = User::where('role', '!=', 'admin')->where('jenis_kelamin', 'Laki-laki')->count();
         $totalPutri = User::where('role', '!=', 'admin')->where('jenis_kelamin', 'Perempuan')->count();
@@ -113,13 +114,12 @@ class AbsensiController extends Controller
             'totalSantriAll',
             'totalPutra',
             'totalPutri',
-            'gurus'
+            'gurus',
+            'absensiPendamping'
         ));
     }
 
-    /**
-     * Ubah Status Absensi secara Manual (Hadir, Izin, Sakit, Alfa)
-     */
+    // ubah status absensi (hadir/izin/sakit/alfa)
     public function updateStatus(Request $request)
     {
         $validated = $request->validate([
@@ -128,7 +128,7 @@ class AbsensiController extends Controller
             'status' => ['required', 'in:hadir,izin,sakit,alfa'],
         ]);
 
-        // Pastikan yang diabsen adalah santri, bukan akun admin.
+        // pastikan yang diabsen santri, bukan admin
         if (! User::where('id', $validated['user_id'])->where('role', '!=', 'admin')->exists()) {
             if ($request->ajax()) {
                 return response()->json(['success' => false, 'message' => 'Data santri tidak ditemukan.'], 422);
@@ -170,9 +170,7 @@ class AbsensiController extends Controller
         return redirect()->back()->with('success', 'Status absensi santri berhasil diperbarui!');
     }
 
-    /**
-     * Simpan guru pendamping yang bertugas pada sesi terpilih.
-     */
+    // simpan pendamping sesi
     public function updatePendamping(Request $request, $jadwalId)
     {
         $validated = $request->validate([
@@ -194,9 +192,35 @@ class AbsensiController extends Controller
         return redirect()->back()->with('success', 'Guru pendamping sesi berhasil disimpan.');
     }
 
-    /**
-     * Reset / Hapus Data Kehadiran Santri
-     */
+    // Catat status hadir atau berhalangan untuk guru pendamping yang ditugaskan.
+    public function updateKehadiranPendamping(Request $request, $jadwalId)
+    {
+        $validated = $request->validate([
+            'status' => ['required', 'array'],
+            'status.*' => ['required', 'in:hadir,izin,sakit,alfa'],
+        ]);
+
+        $jadwal = Jadwal::with('pendampingGurus')->findOrFail($jadwalId);
+        $guruIds = $jadwal->pendampingGurus->pluck('id')->map(fn ($id) => (int) $id)->all();
+
+        foreach ($validated['status'] as $guruId => $status) {
+            if (! in_array((int) $guruId, $guruIds, true)) {
+                return redirect()->back()->with('error', 'Guru tersebut bukan pendamping pada sesi ini.');
+            }
+
+            AbsensiPendamping::updateOrCreate(
+                ['jadwal_id' => $jadwal->id, 'guru_id' => (int) $guruId],
+                [
+                    'status' => $status,
+                    'waktu' => $status === 'hadir' ? now('Asia/Jakarta')->format('H:i:s') : null,
+                ]
+            );
+        }
+
+        return redirect()->back()->with('success', 'Kehadiran guru pendamping berhasil disimpan.');
+    }
+
+    // reset absensi santri
     public function destroy(Request $request, $id)
     {
         $absensi = Absensi::findOrFail($id);

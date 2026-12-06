@@ -5,56 +5,26 @@
 @section('content')
 <div class="page-header-block">
     <div>
-        <h4 class="page-header-title">Materi &amp; Notulensi Kajian</h4>
-        <p class="page-header-subtitle">Kelola catatan materi kajian, poin penting, dan lampiran modul PDF</p>
+        <h4 class="kurma-title">Materi &amp; Notulensi Kajian</h4>
+        <p class="kurma-subtitle">Kelola catatan materi kajian, poin penting, dan lampiran modul PDF</p>
     </div>
-    <a href="{{ route('admin.notulensis.create') }}" class="btn btn-kurma-primary d-inline-flex align-items-center gap-1">
-        <i class="fa-solid fa-plus"></i> Tulis Notulensi Baru
+    <a href="{{ route('admin.notulensis.create') }}" class="btn btn-kurma-primary">
+        Tulis Notulensi Baru
     </a>
 </div>
 
-<!-- ================= STATISTIK NOTULENSI ================= -->
-<div class="row g-3 mb-4">
-    <div class="col-md-4">
-        <div class="card p-3 h-100">
-            <div class="d-flex align-items-center gap-3">
-                <div class="rounded-3 d-flex align-items-center justify-content-center flex-shrink-0" style="width:44px;height:44px;background:#eef4f0;color:#0f442c;">
-                    <i class="fa-solid fa-book-bookmark fs-5"></i>
-                </div>
-                <div>
-                    <div class="text-muted small">Total Notulensi Terbit</div>
-                    <div class="fs-4 fw-bold text-dark" style="font-variant-numeric: tabular-nums;">{{ $totalNotulensi }} <small class="fs-6 text-muted fw-normal">Kajian</small></div>
-                </div>
-            </div>
-        </div>
+<div class="kurma-summary-strip mb-4" style="grid-template-columns: repeat(3, minmax(0, 1fr));">
+    <div class="kurma-summary-item">
+        <div class="kurma-subtitle">Total Notulensi Terbit</div>
+        <div class="fs-5 fw-bold text-dark">{{ $totalNotulensi }} kajian</div>
     </div>
-
-    <div class="col-md-4">
-        <div class="card p-3 h-100">
-            <div class="d-flex align-items-center gap-3">
-                <div class="rounded-3 d-flex align-items-center justify-content-center flex-shrink-0" style="width:44px;height:44px;background:#eef4f0;color:#0f442c;">
-                    <i class="fa-solid fa-user-tie fs-5"></i>
-                </div>
-                <div>
-                    <div class="text-muted small">Ustadz Pemateri</div>
-                    <div class="fs-4 fw-bold text-dark" style="font-variant-numeric: tabular-nums;">{{ $totalUstadz }} <small class="fs-6 text-muted fw-normal">Ustadz</small></div>
-                </div>
-            </div>
-        </div>
+    <div class="kurma-summary-item">
+        <div class="kurma-subtitle">Ustadz Pemateri</div>
+        <div class="fs-5 fw-bold text-dark">{{ $totalUstadz }} ustadz</div>
     </div>
-
-    <div class="col-md-4">
-        <div class="card p-3 h-100">
-            <div class="d-flex align-items-center gap-3">
-                <div class="rounded-3 d-flex align-items-center justify-content-center flex-shrink-0" style="width:44px;height:44px;background:#fef2f2;color:#b91c1c;">
-                    <i class="fa-solid fa-file-pdf fs-5"></i>
-                </div>
-                <div>
-                    <div class="text-muted small">Modul / PDF Terlampir</div>
-                    <div class="fs-4 fw-bold text-dark" style="font-variant-numeric: tabular-nums;">{{ $totalPdf }} <small class="fs-6 text-muted fw-normal">Dokumen</small></div>
-                </div>
-            </div>
-        </div>
+    <div class="kurma-summary-item">
+        <div class="kurma-subtitle">Modul PDF Terlampir</div>
+        <div class="fs-5 fw-bold text-dark">{{ $totalPdf }} dokumen</div>
     </div>
 </div>
 

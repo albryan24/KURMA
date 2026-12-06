@@ -12,8 +12,8 @@
         <span class="badge bg-light text-dark border px-3 py-2">
             {{ $totalUstadz }} ustadz
         </span>
-        <a href="{{ route('admin.ustadzs.create') }}" class="btn btn-kurma-primary d-inline-flex align-items-center gap-1">
-            <i class="fa-solid fa-plus"></i> Tambah Ustadz
+        <a href="{{ route('admin.ustadzs.create') }}" class="btn btn-kurma-primary">
+            Tambah Ustadz
         </a>
     </div>
 </div>

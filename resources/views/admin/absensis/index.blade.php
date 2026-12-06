@@ -201,52 +201,59 @@
         </form>
     </div>
 </div>
+
+@if($jadwal->pendampingGurus->isNotEmpty())
+<div class="card border-light-subtle mb-3">
+    <div class="card-header bg-white py-2 px-3">
+        <strong class="small">Kehadiran Guru Pendamping</strong>
+        <span class="text-muted small">— {{ \Carbon\Carbon::parse($jadwal->tanggal)->translatedFormat('d M Y') }}</span>
+    </div>
+    <div class="card-body p-3">
+        <form method="POST" action="{{ route('admin.absensis.update-kehadiran-pendamping', $jadwal) }}">
+            @csrf
+            @method('PUT')
+            <div class="row g-2">
+                @foreach($jadwal->pendampingGurus as $guru)
+                    @php $statusPendamping = $absensiPendamping->get($guru->id); @endphp
+                    <div class="col-12 col-md-6 col-xl-4">
+                        <label class="form-label small fw-semibold mb-1">{{ $guru->nama }}</label>
+                        <select name="status[{{ $guru->id }}]" class="form-select form-select-sm" required>
+                            <option value="" @selected(!$statusPendamping) disabled>Pilih status</option>
+                            @foreach(['hadir' => 'Hadir', 'izin' => 'Izin', 'sakit' => 'Sakit', 'alfa' => 'Alfa'] as $value => $label)
+                                <option value="{{ $value }}" @selected(($statusPendamping->status ?? '') === $value)>{{ $label }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                @endforeach
+            </div>
+            <button type="submit" class="btn btn-outline-success btn-sm mt-3">Simpan Kehadiran Pendamping</button>
+        </form>
+    </div>
+</div>
+@endif
 @endif
 
 <!-- ================= 4 RINGKASAN DATA PRESENSI (DINAMIS SESUAI FILTER) ================= -->
-<div class="row g-3 mb-4">
-    <div class="col-6 col-md-3">
-        <div class="stat-card-clean h-100">
-            <div class="attendance-stat-icon" style="background:#e8f3eb;color:#27834b;"><i class="fa-solid fa-users"></i></div>
-            <div class="attendance-stat-copy">
-                <div class="attendance-stat-label">Total Santri</div>
-                <div class="attendance-stat-value"><span id="statTotal">{{ $totalPeserta }}</span> <small>Santri</small></div>
-                <div class="attendance-stat-note" style="color:#27834b;" id="statTotalDesc">Santri sesuai filter</div>
-            </div>
-        </div>
+<div class="kurma-summary-strip mb-4">
+    <div class="kurma-summary-item">
+        <div class="kurma-subtitle">Total Santri</div>
+        <div class="fs-5 fw-bold text-dark"><span id="statTotal">{{ $totalPeserta }}</span> <small class="fs-6 fw-normal text-muted">Santri</small></div>
+        <div class="kurma-subtitle" id="statTotalDesc">Santri sesuai filter</div>
     </div>
-
-    <div class="col-6 col-md-3">
-        <div class="stat-card-clean h-100">
-            <div class="attendance-stat-icon" style="background:#e7f0f9;color:#2377c8;"><i class="fa-solid fa-circle-check"></i></div>
-            <div class="attendance-stat-copy">
-                <div class="attendance-stat-label">Sudah Hadir</div>
-                <div class="attendance-stat-value"><span id="statHadir">{{ $hadirCount }}</span> <small>Santri</small></div>
-                <div class="attendance-stat-note text-primary">Tercatat hadir</div>
-            </div>
-        </div>
+    <div class="kurma-summary-item">
+        <div class="kurma-subtitle">Sudah Hadir</div>
+        <div class="fs-5 fw-bold text-dark"><span id="statHadir">{{ $hadirCount }}</span> <small class="fs-6 fw-normal text-muted">Santri</small></div>
+        <div class="kurma-subtitle">Tercatat hadir</div>
     </div>
-
-    <div class="col-6 col-md-3">
-        <div class="stat-card-clean h-100">
-            <div class="attendance-stat-icon" style="background:#fff0d1;color:#d88a00;"><i class="fa-solid fa-clock"></i></div>
-            <div class="attendance-stat-copy">
-                <div class="attendance-stat-label">Belum Hadir</div>
-                <div class="attendance-stat-value"><span id="statBelumHadir">{{ $belumHadirCount }}</span> <small>Santri</small></div>
-                <div class="attendance-stat-note" style="color:#b77900;">Belum mengisi presensi</div>
-            </div>
-        </div>
+    <div class="kurma-summary-item">
+        <div class="kurma-subtitle">Belum Hadir</div>
+        <div class="fs-5 fw-bold text-dark"><span id="statBelumHadir">{{ $belumHadirCount }}</span> <small class="fs-6 fw-normal text-muted">Santri</small></div>
+        <div class="kurma-subtitle">Belum mengisi presensi</div>
     </div>
-
-    <div class="col-6 col-md-3">
-        <div class="stat-card-clean h-100">
-            <div class="attendance-stat-icon" style="background:#eef1f3;color:#66717a;"><i class="fa-solid fa-clipboard-list"></i></div>
-            <div class="attendance-stat-copy">
-                <div class="attendance-stat-label">Izin / Sakit / Alfa</div>
-                <div class="attendance-stat-value"><span id="statLain">{{ $izinCount + $sakitCount + $alfaCount }}</span> <small>Santri</small></div>
-                <div class="attendance-stat-note text-secondary">Keterangan berhalangan</div>
-            </div>
-        </div>
+    <div class="kurma-summary-item">
+        <div class="kurma-subtitle">Izin / Sakit / Alfa</div>
+        <div class="fs-5 fw-bold text-dark"><span id="statLain">{{ $izinCount + $sakitCount + $alfaCount }}</span> <small class="fs-6 fw-normal text-muted">Santri</small></div>
+        <div class="kurma-subtitle">Keterangan berhalangan</div>
     </div>
 </div>
 
@@ -320,21 +327,20 @@
 <!-- ================= DAFTAR SANTRI ================= -->
 <div id="attendanceFeedback" class="alert d-none mb-3" role="status" aria-live="polite"></div>
 
-<div class="card border-0 shadow-sm rounded-3 bg-white">
+<div class="kurma-card overflow-hidden">
     <!-- Header Tabel -->
-    <div class="card-header bg-white border-bottom border-light-subtle py-3 px-3">
+    <div class="card-header bg-white border-bottom py-3 px-3">
         <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
             <div class="d-flex align-items-center gap-2">
-                <i class="fa-solid fa-list-check text-success"></i>
-                <h6 class="fw-bold mb-0 text-dark">Daftar Kehadiran Santri</h6>
-                <span class="badge bg-light text-secondary border rounded-pill px-2" id="filterCountBadge" style="font-size: 0.72rem;">
+                <h6 class="kurma-section-title">Daftar Kehadiran Santri</h6>
+                <span class="kurma-badge" id="filterCountBadge">
                     {{ $allStudents->count() }} dari {{ $allStudents->count() }} santri
                 </span>
             </div>
 
             <div class="d-flex align-items-center gap-3 small text-muted">
-                <span><i class="fa-solid fa-mars text-primary me-1"></i>Putra: <strong>{{ $totalPutra }}</strong></span>
-                <span><i class="fa-solid fa-venus text-danger me-1"></i>Putri: <strong>{{ $totalPutri }}</strong></span>
+                <span>Putra: <strong>{{ $totalPutra }}</strong></span>
+                <span>Putri: <strong>{{ $totalPutri }}</strong></span>
             </div>
         </div>
     </div>
@@ -343,7 +349,7 @@
     <div class="card-body p-0">
         <div class="table-responsive table-responsive-absensi">
             <table class="table table-hover align-middle w-100 mb-0" id="tableKehadiran">
-                <thead class="text-muted small" style="background-color: #f8fafc; font-size: 0.76rem;">
+                <thead>
                     <tr>
                         <th class="text-center" style="width: 45px;">No.</th>
                         <th>Santri</th>
@@ -398,29 +404,23 @@
                             </td>
                             <td>
                                 @if($jk === 'Perempuan')
-                                    <span class="badge-jk-putri">
-                                        <i class="fa-solid fa-venus"></i> Perempuan
-                                    </span>
+                                    <span class="kurma-badge kurma-badge-danger">Perempuan</span>
                                 @else
-                                    <span class="badge-jk-putra">
-                                        <i class="fa-solid fa-mars"></i> Laki-laki
-                                    </span>
+                                    <span class="kurma-badge kurma-badge-info">Laki-laki</span>
                                 @endif
                             </td>
                             <td class="student-waktu text-secondary" style="font-size: 0.8rem;">{{ $waktu }}</td>
                             <td class="text-center student-status">
                                 @if($status === 'hadir')
-                                    <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1 rounded-pill" style="font-size: 0.72rem;">
-                                        <i class="fa-solid fa-check me-1"></i> Hadir
-                                    </span>
+                                    <span class="kurma-badge kurma-badge-success">Hadir</span>
                                 @elseif($status === 'izin')
-                                    <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-2 py-1 rounded-pill" style="font-size: 0.72rem;">Izin</span>
+                                    <span class="kurma-badge kurma-badge-info">Izin</span>
                                 @elseif($status === 'sakit')
-                                    <span class="badge bg-warning-subtle text-warning border border-warning-subtle px-2 py-1 rounded-pill" style="font-size: 0.72rem;">Sakit</span>
+                                    <span class="kurma-badge kurma-badge-warning">Sakit</span>
                                 @elseif($status === 'alfa')
-                                    <span class="badge bg-danger-subtle text-danger border border-danger-subtle px-2 py-1 rounded-pill" style="font-size: 0.72rem;">Alfa</span>
+                                    <span class="kurma-badge kurma-badge-danger">Alfa</span>
                                 @else
-                                    <span class="badge bg-light text-secondary border px-2 py-1 rounded-pill" style="font-size: 0.72rem;">Belum Hadir</span>
+                                    <span class="kurma-badge">Belum Hadir</span>
                                 @endif
                             </td>
                             <td class="text-center">
@@ -432,14 +432,14 @@
                                             <input type="hidden" name="jadwal_id" value="{{ $jadwal->id }}">
                                             <input type="hidden" name="user_id" value="{{ $student->id }}">
                                             <input type="hidden" name="status" value="hadir">
-                                            <button type="submit" class="btn btn-success btn-sm rounded-pill px-2.5 py-1 fw-medium" style="font-size: 0.76rem;" title="Tandai Hadir">
-                                                <i class="fa-solid fa-check me-1"></i> Hadir
+                                            <button type="submit" class="btn btn-kurma-primary btn-sm" title="Tandai Hadir">
+                                                Hadir
                                             </button>
                                         </form>
 
                                         <!-- Tombol Ubah Status Manual (Izin/Sakit/Alfa/Reset) -->
                                         <button type="button"
-                                                class="btn btn-light border btn-sm p-1 rounded-2 btn-edit-status"
+                                                class="btn btn-inst-outline btn-sm btn-edit-status"
                                                 data-bs-toggle="modal"
                                                 data-bs-target="#modalEditStatus"
                                                 data-id="{{ $student->id }}"
@@ -447,8 +447,9 @@
                                                 data-current="{{ $status }}"
                                                 data-record-id="{{ $absen->id ?? '' }}"
                                                 data-reset-url="{{ $absen ? route('admin.absensis.destroy', $absen) : '' }}"
-                                                title="Ubah status presensi">
-                                            <i class="fa-solid fa-ellipsis-vertical text-muted" style="font-size: 0.75rem;"></i>
+                                                title="Ubah status presensi"
+                                                aria-label="Ubah status presensi">
+                                            <i data-lucide="more-vertical"></i>
                                         </button>
                                     @else
                                         <span class="small text-muted">Pilih sesi</span>

@@ -87,6 +87,28 @@
         </tbody>
     </table>
 
+    <h3 style="font-size: 12px; color: #0d3824; margin: 16px 0 6px;">Kehadiran Guru Pendamping</h3>
+    <table class="data">
+        <thead>
+            <tr>
+                <th>Nama Guru</th>
+                <th style="width: 110px;">Status</th>
+                <th style="width: 80px;">Waktu</th>
+            </tr>
+        </thead>
+        <tbody>
+            @forelse($pendampingRows as $pendamping)
+                <tr>
+                    <td>{{ $pendamping['nama'] }}</td>
+                    <td>{{ $pendamping['status'] }}</td>
+                    <td>{{ $pendamping['waktu'] }}</td>
+                </tr>
+            @empty
+                <tr><td colspan="3" class="center">Belum ada data pendamping.</td></tr>
+            @endforelse
+        </tbody>
+    </table>
+
     <div class="footer">Dicetak pada {{ now()->translatedFormat('d F Y H:i') }} WIB</div>
 </body>
 </html>

@@ -48,6 +48,15 @@
             </div>
 
             <div class="card-body px-4 py-4">
+                @if(!$periode)
+                    <div class="alert alert-warning">Periode pemesanan belum dibuka oleh panitia.</div>
+                @elseif(!$periodeTerbuka)
+                    <div class="alert alert-warning">Periode pemesanan belum dibuka atau sudah melewati tanggal/batas jam input.</div>
+                @elseif(!$bisaMemesan)
+                    <div class="alert alert-warning">Rombel akun Anda belum ditentukan. Hubungi admin untuk mengatur data rombel sebelum memesan.</div>
+                @elseif(!$bisaEditPesanan)
+                    <div class="alert alert-warning">Pesanan rombel ini sudah dikirim oleh perwakilan lain. Hubungi admin untuk perubahan.</div>
+                @endif
                 <!-- Info Menu Makanan Pilihan Admin -->
                 <div class="menu-box p-3 mb-4">
                     <div class="d-flex align-items-center gap-3">
@@ -106,7 +115,7 @@
 
                     <div class="d-flex justify-content-end gap-2 mt-4 pt-3 border-top">
                         <button type="reset" class="btn btn-inst-outline">Reset</button>
-                        <button type="submit" class="btn btn-kurma-primary d-inline-flex align-items-center gap-2">
+                        <button type="submit" class="btn btn-kurma-primary d-inline-flex align-items-center gap-2" @disabled(!$bisaMemesan || !$bisaEditPesanan)>
                             <i class="fa-solid fa-paper-plane"></i> {{ $pesananUser ? 'Perbarui Pesanan' : 'Tambah Pesanan' }}
                         </button>
                     </div>
@@ -194,30 +203,9 @@
         </div>
     </div>
 
-    <!-- ================= KOLOM KANAN: QR CODE & SUMMARY & INFO ================= -->
+    <!-- ================= KOLOM KANAN: SUMMARY & INFO ================= -->
     <div class="col-lg-4">
-        <!-- 1. CARD SCAN QR CODE -->
-        <div class="card mb-4 text-center p-4">
-            <h6 class="fw-bold mb-1 text-dark">Verifikasi QR Code</h6>
-            <p class="text-muted small mb-3" style="font-size: 0.76rem;">Tunjukkan kode ini saat pengambilan konsumsi</p>
-
-            <div class="d-inline-flex justify-content-center align-items-center p-3 rounded-3 mx-auto mb-3" style="background-color: #ffffff; border: 1px solid #e5e9e7;">
-                {!! $qrCode !!}
-            </div>
-
-            <div class="p-3 rounded-3 text-start small" style="background-color: #f8faf9; border: 1px solid #eef1ef; font-size: 0.78rem;">
-                <div class="d-flex justify-content-between mb-1">
-                    <span class="text-muted">Status:</span>
-                    <strong style="color: #0f442c;">{{ $pesananUser ? 'Terverifikasi' : 'Belum Ada Pesanan' }}</strong>
-                </div>
-                <div class="d-flex justify-content-between">
-                    <span class="text-muted">Rombel:</span>
-                    <strong class="text-dark">{{ $pesananUser->rombel->nama ?? $selectedRombelDisplay ?? '-' }}</strong>
-                </div>
-            </div>
-        </div>
-
-        <!-- 2. CARD RINGKASAN PESANAN -->
+        <!-- 1. CARD RINGKASAN PESANAN -->
         <div class="card mb-4">
             <div class="card-header bg-white border-bottom py-3 px-4">
                 <h6 class="fw-bold mb-0 text-dark">Ringkasan Pesanan</h6>
