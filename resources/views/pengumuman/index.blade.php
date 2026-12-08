@@ -17,7 +17,9 @@
 <div class="card">
     <div class="card-body p-3 p-md-4">
         @foreach($pengumumans as $pengumuman)
-            @continue(\Illuminate\Support\Str::lower($pengumuman->judul) === 'tata tertib pengajian malam wikrama')
+            @if(strtolower($pengumuman->judul) === 'tata tertib pengajian malam wikrama')
+                @continue
+            @endif
             <article class="py-3 border-bottom">
                 <div class="d-flex align-items-start gap-3">
                     <div class="d-flex align-items-center justify-content-center rounded-2 flex-shrink-0" style="width:36px;height:36px;background:#eef4f0;color:#0f442c;">

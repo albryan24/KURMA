@@ -2,46 +2,68 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Jadwal;
 use App\Models\Guru;
+use App\Models\Jadwal;
 use App\Models\PembagianRuangan;
 use App\Models\Ustadz;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Yajra\DataTables\Facades\DataTables;
 
 class JadwalController extends Controller
 {
-    /**
-     * Menampilkan daftar jadwal pengajian untuk admin.
-     */
     public function index(Request $request)
     {
         if ($request->ajax()) {
-            $jadwals = Jadwal::with('ustadz')->select('jadwals.*');
-
-            return DataTables::of($jadwals)
+            return DataTables::of(Jadwal::with('ustadz')->select('jadwals.*'))
                 ->addIndexColumn()
                 ->editColumn('tanggal', function ($row) {
-                    return \Carbon\Carbon::parse($row->tanggal)->translatedFormat('d M Y');
+                    return Carbon::parse($row->tanggal)->translatedFormat('d M Y');
                 })
                 ->addColumn('waktu', function ($row) {
                     return date('H:i', strtotime($row->waktu_mulai)) . ' - ' . date('H:i', strtotime($row->waktu_selesai)) . ' WIB';
                 })
                 ->addColumn('ustadz_nama', function ($row) {
-                    return $row->ustadz ? $row->ustadz->nama : '-';
+                    if ($row->ustadz) {
+                        return $row->ustadz->nama;
+                    }
+
+                    return '-';
                 })
                 ->editColumn('status', function ($row) {
                     if ($row->status === 'akan_datang') {
                         return '<span class="kurma-badge kurma-badge-success">Akan Datang</span>';
                     }
+
                     return '<span class="kurma-badge">Selesai</span>';
                 })
                 ->addColumn('action', function ($row) {
-                    $btnEdit = '<a href="' . route('admin.jadwals.edit', $row->id) . '" class="btn btn-inst-outline btn-sm me-1">
+                    $ustadz = '-';
+                    if ($row->ustadz) {
+                        $ustadz = $row->ustadz->nama;
+                    }
+                    $tanggal = Carbon::parse($row->tanggal)->translatedFormat('l, d F Y');
+                    $waktu = date('H:i', strtotime($row->waktu_mulai)) . ' - ' . date('H:i', strtotime($row->waktu_selesai)) . ' WIB';
+                    $status = 'Selesai';
+                    if ($row->status === 'akan_datang') {
+                        $status = 'Akan Datang';
+                    }
+
+                    $detail = '<button type="button" class="btn btn-inst-outline btn-sm btn-detail me-1"
+                        data-tema="' . e($row->tema) . '"
+                        data-ustadz="' . e($ustadz) . '"
+                        data-tanggal="' . $tanggal . '"
+                        data-waktu="' . $waktu . '"
+                        data-tempat="' . e($row->tempat) . '"
+                        data-status="' . $status . '">
+                        <i data-lucide="eye"></i> Detail
+                    </button>';
+
+                    $edit = '<a href="' . route('admin.jadwals.edit', $row->id) . '" class="btn btn-inst-outline btn-sm me-1">
                         <i data-lucide="pencil"></i> Edit
                     </a>';
 
-                    $btnDelete = '<form action="' . route('admin.jadwals.destroy', $row->id) . '" method="POST" style="display:inline-block">
+                    $hapus = '<form action="' . route('admin.jadwals.destroy', $row->id) . '" method="POST" style="display:inline-block">
                         ' . csrf_field() . '
                         ' . method_field('DELETE') . '
                         <button type="submit" class="btn btn-outline-danger btn-sm" onclick="return confirm(\'Apakah Anda yakin ingin menghapus jadwal ini?\')">
@@ -49,24 +71,16 @@ class JadwalController extends Controller
                         </button>
                     </form>';
 
-                    $btnDetail = '<button type="button" class="btn btn-inst-outline btn-sm btn-detail me-1"
-                        data-tema="' . e($row->tema) . '"
-                        data-ustadz="' . e($row->ustadz ? $row->ustadz->nama : '-') . '"
-                        data-tanggal="' . \Carbon\Carbon::parse($row->tanggal)->translatedFormat('l, d F Y') . '"
-                        data-waktu="' . date('H:i', strtotime($row->waktu_mulai)) . ' - ' . date('H:i', strtotime($row->waktu_selesai)) . ' WIB"
-                        data-tempat="' . e($row->tempat) . '"
-                        data-status="' . ($row->status === 'akan_datang' ? 'Akan Datang' : 'Selesai') . '">
-                        <i data-lucide="eye"></i> Detail
-                    </button>';
-
-                    return $btnDetail . $btnEdit . $btnDelete;
+                    return $detail . $edit . $hapus;
                 })
                 ->rawColumns(['status', 'action'])
                 ->make(true);
         }
 
-        $jadwalAktif = Jadwal::with('ustadz')->where('tanggal', '>=', now()->toDateString())->orderBy('tanggal')->first()
-            ?? Jadwal::with('ustadz')->latest('tanggal')->first();
+        $jadwalAktif = Jadwal::with('ustadz')->where('tanggal', '>=', now()->toDateString())->orderBy('tanggal')->first();
+        if (! $jadwalAktif) {
+            $jadwalAktif = Jadwal::with('ustadz')->latest('tanggal')->first();
+        }
         $jadwals = Jadwal::orderBy('tanggal', 'desc')->get();
         $gurus = Guru::orderBy('nama')->get();
         $ustadzs = Ustadz::orderBy('nama')->get();
@@ -87,62 +101,31 @@ class JadwalController extends Controller
         ]);
 
         $jadwal = Jadwal::findOrFail($validated['jadwal_id']);
-        $jadwal->peserta = $validated['peserta'];
-        $jadwal->ustadz_id = $validated['ustadz_id'];
-        $jadwal->penanggung_jawab = $validated['penanggung_jawab'];
-        $jadwal->save();
+        $jadwal->update([
+            'peserta' => $validated['peserta'],
+            'ustadz_id' => $validated['ustadz_id'],
+            'penanggung_jawab' => $validated['penanggung_jawab'],
+        ]);
 
-        $this->syncPendamping($jadwal, $validated['pendamping'] ?? []);
+        $pendamping = [];
+        if (isset($validated['pendamping'])) {
+            $pendamping = $validated['pendamping'];
+        }
+        $this->syncPendamping($jadwal, $pendamping);
 
         return back()->with('success', 'Pengaturan peserta dan pendamping berhasil disimpan.');
     }
 
-    private function syncPendamping(Jadwal $jadwal, array $names): void
-    {
-        $guruIds = collect($names)
-            ->map(fn ($nama) => trim($nama))
-            ->filter()
-            ->unique()
-            ->map(fn ($nama) => Guru::firstOrCreate(['nama' => $nama])->id)
-            ->all();
-
-        $jadwal->pendampingGurus()->sync($guruIds);
-    }
-
     public function storePembagianRuangan(Request $request)
     {
-        $validated = $request->validate([
-            'nama_ruang' => ['required', 'string', 'max:255'],
-            'jadwal_id' => ['nullable', 'exists:jadwals,id'],
-            'rombel_1' => ['nullable', 'string', 'max:255'],
-            'rombel_2' => ['nullable', 'string', 'max:255'],
-        ]);
-
-        PembagianRuangan::create([
-            'jadwal_id' => $validated['jadwal_id'] ?? null,
-            'nama_ruang' => $validated['nama_ruang'],
-            'rombel_1' => $validated['rombel_1'] ?? null,
-            'rombel_2' => $validated['rombel_2'] ?? null,
-        ]);
+        PembagianRuangan::create($this->validateRuangan($request));
 
         return back()->with('success', 'Pembagian ruangan berhasil ditambahkan.');
     }
 
     public function updatePembagianRuangan(Request $request, $id)
     {
-        $validated = $request->validate([
-            'nama_ruang' => ['required', 'string', 'max:255'],
-            'jadwal_id' => ['nullable', 'exists:jadwals,id'],
-            'rombel_1' => ['nullable', 'string', 'max:255'],
-            'rombel_2' => ['nullable', 'string', 'max:255'],
-        ]);
-
-        PembagianRuangan::findOrFail($id)->update([
-            'jadwal_id' => $validated['jadwal_id'] ?? null,
-            'nama_ruang' => $validated['nama_ruang'],
-            'rombel_1' => $validated['rombel_1'] ?? null,
-            'rombel_2' => $validated['rombel_2'] ?? null,
-        ]);
+        PembagianRuangan::findOrFail($id)->update($this->validateRuangan($request));
 
         return back()->with('success', 'Pembagian ruangan berhasil diperbarui.');
     }
@@ -154,55 +137,38 @@ class JadwalController extends Controller
         return back()->with('success', 'Pembagian ruangan berhasil dihapus.');
     }
 
-    /**
-     * Menampilkan form tambah jadwal baru
-     */
     public function create()
     {
-        $ustadzs = Ustadz::orderBy('nama', 'asc')->get();
+        $ustadzs = Ustadz::orderBy('nama')->get();
         $gurus = Guru::orderBy('nama')->get();
+
         return view('admin.jadwals.create', compact('ustadzs', 'gurus'));
     }
 
-    /** Menambahkan guru pendamping langsung dari dropdown jadwal. */
     public function storeGuru(Request $request)
     {
-        $validated = $request->validate([
-            'nama' => ['required', 'string', 'max:255'],
-        ], ['nama.required' => 'Nama guru wajib diisi.']);
+        $validated = $request->validate(
+            ['nama' => ['required', 'string', 'max:255']],
+            ['nama.required' => 'Nama guru wajib diisi.']
+        );
 
         $guru = Guru::firstOrCreate(['nama' => trim($validated['nama'])]);
 
-        return response()->json(['id' => $guru->id, 'nama' => $guru->nama], $guru->wasRecentlyCreated ? 201 : 200);
+        $statusCode = 200;
+        if ($guru->wasRecentlyCreated) {
+            $statusCode = 201;
+        }
+
+        return response()->json(['id' => $guru->id, 'nama' => $guru->nama], $statusCode);
     }
 
-    /**
-     * Menyimpan jadwal baru ke database
-     */
     public function store(Request $request)
     {
-        $validated = $request->validate([
-            'tema' => ['required', 'string', 'max:255'],
-            'ustadz_id' => ['required', 'exists:ustadzs,id'],
-            'tanggal' => ['required', 'date'],
-            'waktu_mulai' => ['required'],
-            'waktu_selesai' => ['required'],
-            'tempat' => ['required', 'string', 'max:255'],
-            'status' => ['required', 'in:akan_datang,selesai'],
-            'pendamping' => ['nullable', 'array'],
-            'pendamping.*' => ['string', 'max:255'],
-        ], [
-            'tema.required' => 'Tema kajian wajib diisi.',
-            'ustadz_id.required' => 'Ustadz pemateri wajib dipilih.',
-            'ustadz_id.exists' => 'Ustadz yang dipilih tidak valid.',
-            'tanggal.required' => 'Tanggal pengajian wajib diisi.',
-            'waktu_mulai.required' => 'Waktu mulai wajib diisi.',
-            'waktu_selesai.required' => 'Waktu selesai wajib diisi.',
-            'tempat.required' => 'Tempat pengajian wajib diisi.',
-            'status.required' => 'Status pengajian wajib dipilih.',
-        ]);
-
-        $pendamping = $validated['pendamping'] ?? [];
+        $validated = $this->validateJadwal($request);
+        $pendamping = [];
+        if (isset($validated['pendamping'])) {
+            $pendamping = $validated['pendamping'];
+        }
         unset($validated['pendamping']);
 
         $jadwal = Jadwal::create($validated);
@@ -211,26 +177,41 @@ class JadwalController extends Controller
         return redirect()->route('admin.jadwals.index')->with('success', 'Jadwal pengajian berhasil ditambahkan!');
     }
 
-    /**
-     * Menampilkan form edit jadwal
-     */
     public function edit($id)
     {
         $jadwal = Jadwal::findOrFail($id);
-        $ustadzs = Ustadz::orderBy('nama', 'asc')->get();
+        $ustadzs = Ustadz::orderBy('nama')->get();
         $gurus = Guru::orderBy('nama')->get();
 
         return view('admin.jadwals.edit', compact('jadwal', 'ustadzs', 'gurus'));
     }
 
-    /**
-     * Memperbarui jadwal di database
-     */
     public function update(Request $request, $id)
     {
         $jadwal = Jadwal::findOrFail($id);
+        $validated = $this->validateJadwal($request);
+        $pendamping = [];
+        if (isset($validated['pendamping'])) {
+            $pendamping = $validated['pendamping'];
+        }
+        unset($validated['pendamping']);
 
-        $validated = $request->validate([
+        $jadwal->update($validated);
+        $this->syncPendamping($jadwal, $pendamping);
+
+        return redirect()->route('admin.jadwals.index')->with('success', 'Jadwal pengajian berhasil diperbarui!');
+    }
+
+    public function destroy($id)
+    {
+        Jadwal::findOrFail($id)->delete();
+
+        return redirect()->route('admin.jadwals.index')->with('success', 'Jadwal pengajian berhasil dihapus!');
+    }
+
+    private function validateJadwal(Request $request)
+    {
+        return $request->validate([
             'tema' => ['required', 'string', 'max:255'],
             'ustadz_id' => ['required', 'exists:ustadzs,id'],
             'tanggal' => ['required', 'date'],
@@ -250,25 +231,28 @@ class JadwalController extends Controller
             'tempat.required' => 'Tempat pengajian wajib diisi.',
             'status.required' => 'Status pengajian wajib dipilih.',
         ]);
-
-        $pendamping = $validated['pendamping'] ?? [];
-        unset($validated['pendamping']);
-
-        $jadwal->update($validated);
-        $this->syncPendamping($jadwal, $pendamping);
-
-        return redirect()->route('admin.jadwals.index')->with('success', 'Jadwal pengajian berhasil diperbarui!');
     }
 
-    /**
-     * Menghapus jadwal dari database
-     */
-    public function destroy($id)
+    private function validateRuangan(Request $request)
     {
-        $jadwal = Jadwal::findOrFail($id);
-        $jadwal->delete();
+        return $request->validate([
+            'nama_ruang' => ['required', 'string', 'max:255'],
+            'jadwal_id' => ['nullable', 'exists:jadwals,id'],
+            'rombel_1' => ['nullable', 'string', 'max:255'],
+            'rombel_2' => ['nullable', 'string', 'max:255'],
+        ]);
+    }
 
-        return redirect()->route('admin.jadwals.index')->with('success', 'Jadwal pengajian berhasil dihapus!');
+    private function syncPendamping(Jadwal $jadwal, array $names)
+    {
+        $guruIds = [];
+        foreach ($names as $nama) {
+            if ($nama) {
+                $guru = Guru::firstOrCreate(['nama' => $nama]);
+                $guruIds[] = $guru->id;
+            }
+        }
+
+        $jadwal->pendampingGurus()->sync($guruIds);
     }
 }
-

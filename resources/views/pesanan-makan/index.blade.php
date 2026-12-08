@@ -42,7 +42,7 @@
         <div class="card mb-4">
             <div class="card-header bg-white border-bottom py-3 px-4">
                 <h6 class="fw-bold mb-0 text-dark">
-                    {{ $pesananUser ? 'Perbarui Pesanan Rombel' : 'Tambah Pesanan Makan' }}
+                    Tambah Pesanan Makan
                 </h6>
                 <small class="text-muted" style="font-size: 0.75rem;">Formulir rekap pemesanan makan khusus perwakilan rombel.</small>
             </div>
@@ -52,8 +52,6 @@
                     <div class="alert alert-warning">Periode pemesanan belum dibuka oleh panitia.</div>
                 @elseif(!$periodeTerbuka)
                     <div class="alert alert-warning">Periode pemesanan belum dibuka atau sudah melewati tanggal/batas jam input.</div>
-                @elseif(!$bisaMemesan)
-                    <div class="alert alert-warning">Rombel akun Anda belum ditentukan. Hubungi admin untuk mengatur data rombel sebelum memesan.</div>
                 @elseif(!$bisaEditPesanan)
                     <div class="alert alert-warning">Pesanan rombel ini sudah dikirim oleh perwakilan lain. Hubungi admin untuk perubahan.</div>
                 @endif
@@ -78,7 +76,7 @@
                         <!-- Nama perwakilan disimpan bersama data pesanan -->
                         <div class="col-md-6">
                             <label class="form-label text-dark small fw-semibold mb-1">Nama Perwakilan</label>
-                            <input type="text" name="nama_perwakilan" class="form-control @error('nama_perwakilan') is-invalid @enderror" value="{{ old('nama_perwakilan', $pesananUser->nama_perwakilan ?? $user->name) }}" maxlength="255" required>
+                            <input type="text" name="nama_perwakilan" class="form-control @error('nama_perwakilan') is-invalid @enderror" value="{{ old('nama_perwakilan', $user->name) }}" maxlength="255" required>
                             @error('nama_perwakilan')<small class="text-danger mt-1 d-block">{{ $message }}</small>@enderror
                         </div>
 
@@ -86,19 +84,25 @@
                         <div class="col-md-6">
                             <label class="form-label text-dark small fw-semibold mb-1">Rombel / Jurusan</label>
                             <select name="rombel_nama" class="form-select @error('rombel_nama') is-invalid @enderror" required>
-                                <option value="">Pilih jurusan</option>
+                                <option value="">Pilih rombel</option>
                                 @foreach($rombelOptions as $option)
-                                    <option value="{{ $option }}" @selected(old('rombel_nama', $selectedRombelNama) === $option)>{{ $option }}</option>
+                                    <option value="{{ $option }}" {{ old('rombel_nama', $selectedRombelNama) === $option ? 'selected' : '' }}>{{ $option }}</option>
                                 @endforeach
                             </select>
                             @error('rombel_nama')<small class="text-danger mt-1 d-block">{{ $message }}</small>@enderror
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label text-dark small fw-semibold required mb-1">Nama Makanan</label>
+                            <input type="text" name="nama_makanan" class="form-control @error('nama_makanan') is-invalid @enderror" placeholder="Contoh: Nasi Ayam Bakar" value="{{ old('nama_makanan', $periode->menu_makanan ?? '') }}" maxlength="255" required>
+                            @error('nama_makanan')<small class="text-danger mt-1 d-block">{{ $message }}</small>@enderror
                         </div>
 
                         <!-- Jumlah Porsi -->
                         <div class="col-md-4">
                             <label class="form-label text-dark small fw-semibold required mb-1">Jumlah Porsi</label>
                             <div class="input-group">
-                                <input type="number" name="jumlah" class="form-control @error('jumlah') is-invalid @enderror" placeholder="Contoh: 32" value="{{ old('jumlah', $pesananUser->jumlah ?? '') }}" min="1" required>
+                                <input type="number" name="jumlah" class="form-control @error('jumlah') is-invalid @enderror" placeholder="Contoh: 32" value="{{ old('jumlah') }}" min="1" required>
                                 <span class="input-group-text bg-light text-muted small">Porsi</span>
                             </div>
                             @error('jumlah')
@@ -109,14 +113,14 @@
                         <!-- Catatan Tambahan -->
                         <div class="col-md-8">
                             <label class="form-label text-dark small fw-semibold mb-1">Catatan Tambahan (Opsional)</label>
-                            <input type="text" name="catatan" class="form-control" placeholder="Contoh: 2 porsi tidak pedas, menu ayam bakar" value="{{ old('catatan', $pesananUser->catatan ?? '') }}">
+                            <input type="text" name="catatan" class="form-control" placeholder="Contoh: 2 porsi tidak pedas" value="{{ old('catatan') }}">
                         </div>
                     </div>
 
                     <div class="d-flex justify-content-end gap-2 mt-4 pt-3 border-top">
                         <button type="reset" class="btn btn-inst-outline">Reset</button>
-                        <button type="submit" class="btn btn-kurma-primary d-inline-flex align-items-center gap-2" @disabled(!$bisaMemesan || !$bisaEditPesanan)>
-                            <i class="fa-solid fa-paper-plane"></i> {{ $pesananUser ? 'Perbarui Pesanan' : 'Tambah Pesanan' }}
+                        <button type="submit" class="btn btn-kurma-primary d-inline-flex align-items-center gap-2" {{ (!$bisaMemesan || !$bisaEditPesanan) ? 'disabled' : '' }}>
+                            <i class="fa-solid fa-paper-plane"></i> Tambah Pesanan
                         </button>
                     </div>
                 </form>
@@ -142,6 +146,7 @@
                             <th class="ps-4">No</th>
                             <th>Nama Pemesan</th>
                             <th>Rombel</th>
+                            <th>Makanan</th>
                             <th>Jumlah</th>
                             <th>Catatan</th>
                             <th>Waktu Pesan</th>
@@ -156,6 +161,7 @@
                                 <td>
                                     <span class="badge bg-light text-dark border px-2 py-1">{{ $item->rombel->nama ?? '-' }}</span>
                                 </td>
+                                <td>{{ $item->nama_makanan ?: ($item->periodeMakan->menu_makanan ?? '-') }}</td>
                                 <td>
                                     <span class="fw-bold" style="color: #0f442c;">{{ $item->jumlah }} Porsi</span>
                                 </td>
@@ -167,6 +173,7 @@
                                     @if($item->user_id === $user->id || $user->role === 'admin')
                                         <button type="button" class="btn btn-inst-outline btn-sm me-1 btn-edit-pesanan"
                                             data-id="{{ $item->id }}"
+                                            data-makanan="{{ $item->nama_makanan ?: ($item->periodeMakan->menu_makanan ?? '') }}"
                                             data-jumlah="{{ $item->jumlah }}"
                                             data-catatan="{{ $item->catatan }}"
                                             title="Edit pesanan"
@@ -188,7 +195,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="7" class="text-center py-4 text-muted">Belum ada pesanan masuk untuk periode ini.</td>
+                                <td colspan="8" class="text-center py-4 text-muted">Belum ada pesanan masuk untuk periode ini.</td>
                             </tr>
                         @endforelse
                     </tbody>
@@ -203,36 +210,9 @@
         </div>
     </div>
 
-    <!-- ================= KOLOM KANAN: SUMMARY & INFO ================= -->
+    <!-- ================= KOLOM KANAN: INFO ================= -->
     <div class="col-lg-4">
-        <!-- 1. CARD RINGKASAN PESANAN -->
-        <div class="card mb-4">
-            <div class="card-header bg-white border-bottom py-3 px-4">
-                <h6 class="fw-bold mb-0 text-dark">Ringkasan Pesanan</h6>
-            </div>
-            <div class="card-body px-4 py-3">
-                <div class="row g-2 mb-3">
-                    <div class="col-6">
-                        <div class="summary-metric-box">
-                            <div class="text-muted small" style="font-size: 0.72rem;">Total Porsi</div>
-                            <div class="fs-4 fw-bold text-dark" style="font-variant-numeric: tabular-nums;">{{ $pesananUser->jumlah ?? 0 }}</div>
-                        </div>
-                    </div>
-                    <div class="col-6">
-                        <div class="summary-metric-box">
-                            <div class="text-muted small" style="font-size: 0.72rem;">Status</div>
-                            <div class="fs-6 fw-bold mt-1" style="color: #0f442c;">{{ $pesananUser ? 'Terekam' : 'Menunggu' }}</div>
-                        </div>
-                    </div>
-                </div>
-                <div class="p-2 rounded-2 text-muted small" style="background: #f8faf9; border: 1px solid #eef1ef; font-size: 0.74rem;">
-                    <i class="fa-solid fa-circle-check me-1" style="color: #0f442c;"></i>
-                    Pesanan otomatis tercatat di sistem rekap panitia DKM KURMA.
-                </div>
-            </div>
-        </div>
-
-        <!-- 3. INFORMASI PENTING -->
+        <!-- Informasi pemesanan -->
         <div class="card">
             <div class="card-header bg-white border-bottom py-3 px-4">
                 <h6 class="fw-bold mb-0 text-dark">Ketentuan Pemesanan</h6>
@@ -245,7 +225,7 @@
                     </li>
                     <li class="mb-2 d-flex gap-2">
                         <i class="fa-solid fa-check mt-1" style="color: #0f442c;"></i>
-                        <span>Setiap rombel hanya memiliki 1 rekap pesanan per periode pengajian.</span>
+                        <span>Satu rombel bisa mengirim beberapa jenis makanan dalam satu periode.</span>
                     </li>
                     <li class="d-flex gap-2">
                         <i class="fa-solid fa-check mt-1" style="color: #0f442c;"></i>
@@ -271,6 +251,10 @@
                 @method('PUT')
                 <div class="modal-body p-4">
                     <div class="mb-3">
+                        <label class="form-label required small fw-semibold">Nama Makanan</label>
+                        <input type="text" id="editMakanan" name="nama_makanan" class="form-control" maxlength="255" required>
+                    </div>
+                    <div class="mb-3">
                         <label class="form-label required small fw-semibold">Jumlah Porsi</label>
                         <input type="number" id="editJumlah" name="jumlah" class="form-control" min="1" required>
                     </div>
@@ -294,9 +278,11 @@
     $(document).ready(function() {
         $('.btn-edit-pesanan').on('click', function() {
             var id = $(this).data('id');
+            var makanan = $(this).data('makanan');
             var jumlah = $(this).data('jumlah');
             var catatan = $(this).data('catatan');
 
+            $('#editMakanan').val(makanan);
             $('#editJumlah').val(jumlah);
             $('#editCatatan').val(catatan);
             $('#formEditPesanan').attr('action', '/pemesanan-makan/' + id);
@@ -307,4 +293,3 @@
     });
 </script>
 @endpush
-

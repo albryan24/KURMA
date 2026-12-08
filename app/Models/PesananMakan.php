@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['user_id', 'rombel_id', 'periode_makan_id', 'nama_perwakilan', 'jumlah', 'catatan'])]
+#[Fillable(['user_id', 'rombel_id', 'periode_makan_id', 'nama_makanan', 'nama_perwakilan', 'jumlah', 'catatan'])]
 class PesananMakan extends Model
 {
     protected $table = 'pesanan_makans';

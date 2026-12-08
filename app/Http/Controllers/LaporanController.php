@@ -15,9 +15,9 @@ use Maatwebsite\Excel\Facades\Excel;
 
 class LaporanController extends Controller
 {
-    /**
-     * Rekap presensi santri per sesi pengajian dan per rombel.
-     */
+    
+    //Rekap presensi santri per sesi pengajian dan per rombel.
+    
     public function index(Request $request)
     {
         $data = $this->rekapData($request);
@@ -25,24 +25,32 @@ class LaporanController extends Controller
         return view('admin.laporan.index', $data);
     }
 
-    /**
-     * Export rekap presensi ke file Excel (.xlsx).
-     */
+    
+    //Export rekap presensi ke file Excel (.xlsx).
+     
     public function exportExcel(Request $request)
     {
         $data = $this->rekapDataSql($request);
-        $fileName = 'rekap-presensi-' . $data['jadwal']?->tanggal . '.xlsx';
+        $tanggal = '';
+        if ($data['jadwal']) {
+            $tanggal = $data['jadwal']->tanggal;
+        }
+        $fileName = 'rekap-presensi-' . $tanggal . '.xlsx';
 
         return Excel::download(new RekapPresensiExport($data['exportRows']), $fileName);
     }
 
-    /**
-     * Export rekap presensi ke file PDF.
-     */
+    
+    //Export rekap presensi ke file PDF.
+     
     public function exportPdf(Request $request)
     {
         $data = $this->rekapDataSql($request);
-        $fileName = 'rekap-presensi-' . $data['jadwal']?->tanggal . '.pdf';
+        $tanggal = '';
+        if ($data['jadwal']) {
+            $tanggal = $data['jadwal']->tanggal;
+        }
+        $fileName = 'rekap-presensi-' . $tanggal . '.pdf';
 
         return Pdf::loadView('admin.laporan.pdf', $data)
             ->setPaper('a4', 'portrait')
@@ -61,7 +69,11 @@ class LaporanController extends Controller
     private function rekapData(Request $request): array
     {
         $jadwals = Jadwal::with('ustadz')->orderByDesc('tanggal')->get();
-        $jadwalId = $request->query('jadwal_id', $jadwals->first()->id ?? null);
+        $defaultJadwalId = null;
+        if ($jadwals->first()) {
+            $defaultJadwalId = $jadwals->first()->id;
+        }
+        $jadwalId = $request->query('jadwal_id', $defaultJadwalId);
         $jadwal = $jadwals->firstWhere('id', (int) $jadwalId);
         $pendampingList = $this->pendampingList($jadwal);
         $rombels = Rombel::orderBy('nama')->get();
@@ -83,23 +95,45 @@ class LaporanController extends Controller
         if ($jadwal) {
             $absensis = Absensi::where('jadwal_id', $jadwal->id)
                 ->select('user_id', 'status', 'waktu')
-                ->get()
-                ->keyBy('user_id');
+                ->get();
         }
 
         $statusPerUser = [];
         foreach ($students as $student) {
-            $statusPerUser[] = $absensis->get($student->id)->status ?? 'belum';
+            $absen = $absensis->firstWhere('user_id', $student->id);
+            if ($absen && $absen->status) {
+                $statusPerUser[] = $absen->status;
+            } else {
+                $statusPerUser[] = 'belum';
+            }
         }
         $counts = array_count_values($statusPerUser);
 
         $total = $students->count();
-        $hadir = $counts['hadir'] ?? 0;
-        $izin = $counts['izin'] ?? 0;
-        $sakit = $counts['sakit'] ?? 0;
-        $alfa = $counts['alfa'] ?? 0;
-        $belum = $counts['belum'] ?? 0;
-        $persentase = $total > 0 ? round($hadir / $total * 100) : 0;
+        $hadir = 0;
+        if (isset($counts['hadir'])) {
+            $hadir = $counts['hadir'];
+        }
+        $izin = 0;
+        if (isset($counts['izin'])) {
+            $izin = $counts['izin'];
+        }
+        $sakit = 0;
+        if (isset($counts['sakit'])) {
+            $sakit = $counts['sakit'];
+        }
+        $alfa = 0;
+        if (isset($counts['alfa'])) {
+            $alfa = $counts['alfa'];
+        }
+        $belum = 0;
+        if (isset($counts['belum'])) {
+            $belum = $counts['belum'];
+        }
+        $persentase = 0;
+        if ($total > 0) {
+            $persentase = round($hadir / $total * 100);
+        }
 
         $labels = [
             'hadir' => 'Hadir',
@@ -110,26 +144,61 @@ class LaporanController extends Controller
         ];
 
         $rows = $students->map(function ($student) use ($absensis, $labels) {
-            $status = $absensis->get($student->id)->status ?? 'belum';
+            $absen = $absensis->firstWhere('user_id', $student->id);
+            $status = 'belum';
+            if ($absen && $absen->status) {
+                $status = $absen->status;
+            }
+
+            $rombelNama = '-';
+            if ($student->rombel) {
+                $rombelNama = $student->rombel->nama;
+            }
+
+            $statusLabel = ucfirst($status);
+            if (isset($labels[$status])) {
+                $statusLabel = $labels[$status];
+            }
+
+            $waktu = null;
+            if ($absen) {
+                $waktu = $absen->waktu;
+            }
 
             return [
                 'nama' => $student->name,
                 'nis' => $student->nis,
-                'rombel' => $student->rombel?->nama ?? '-',
+                'rombel' => $rombelNama,
                 'kelas' => $student->kelas,
-                'status' => $labels[$status] ?? ucfirst($status),
-                'waktu' => $absensis->get($student->id)->waktu ?? null,
+                'status' => $statusLabel,
+                'waktu' => $waktu,
             ];
         })->all();
 
-        $pendampingAbsensis = $jadwal
-            ? AbsensiPendamping::with('guru')->where('jadwal_id', $jadwal->id)->get()
-            : collect();
+        $pendampingAbsensis = collect();
+        if ($jadwal) {
+            $pendampingAbsensis = AbsensiPendamping::with('guru')->where('jadwal_id', $jadwal->id)->get();
+        }
         $pendampingRows = $pendampingAbsensis->map(function ($absen) use ($labels) {
+            $guruNama = '-';
+            if ($absen->guru) {
+                $guruNama = $absen->guru->nama;
+            }
+
+            $statusLabel = ucfirst($absen->status);
+            if (isset($labels[$absen->status])) {
+                $statusLabel = $labels[$absen->status];
+            }
+
+            $waktu = '-';
+            if ($absen->waktu) {
+                $waktu = substr($absen->waktu, 0, 5);
+            }
+
             return [
-                'nama' => $absen->guru?->nama ?? '-',
-                'status' => $labels[$absen->status] ?? ucfirst($absen->status),
-                'waktu' => $absen->waktu ? substr($absen->waktu, 0, 5) : '-',
+                'nama' => $guruNama,
+                'status' => $statusLabel,
+                'waktu' => $waktu,
             ];
         })->all();
         $exportRows = $this->gabungkanBarisEkspor($rows, $absensis, $pendampingRows);
@@ -154,10 +223,10 @@ class LaporanController extends Controller
         );
     }
 
-    /**
-     * Rekap export menggunakan SQL mentah sebagai contoh konversi dari ORM.
-     * Semua nilai dinamis tetap memakai binding agar tidak menyisipkan input ke SQL.
-     */
+    
+    //Rekap export menggunakan SQL mentah sebagai contoh konversi dari ORM.
+    //Semuanilai dinamis tetap memakai binding agar tidak menyisipkan input ke SQL.
+     
     private function rekapDataSql(Request $request): array
     {
         // ORM asal: Jadwal::with('ustadz')->orderByDesc('tanggal')->get().
@@ -174,19 +243,24 @@ class LaporanController extends Controller
             return $jadwal;
         });
 
-        $jadwalId = (int) $request->query('jadwal_id', $jadwals->first()->id ?? 0);
+        $defaultJadwalId = 0;
+        if ($jadwals->first()) {
+            $defaultJadwalId = $jadwals->first()->id;
+        }
+        $jadwalId = (int) $request->query('jadwal_id', $defaultJadwalId);
         $jadwal = $jadwals->firstWhere('id', $jadwalId);
 
         // ORM asal: $jadwal->pendampingGurus->pluck('nama').
-        $pendampingList = $jadwal
-            ? collect(DB::select(
+        $pendampingList = [];
+        if ($jadwal) {
+            $pendampingList = collect(DB::select(
                 'SELECT g.nama FROM jadwal_pendamping jp
                  INNER JOIN gurus g ON g.id = jp.guru_id
                  WHERE jp.jadwal_id = ?
                  ORDER BY g.nama ASC',
                 [$jadwal->id]
-            ))->pluck('nama')->all()
-            : [];
+            ))->pluck('nama')->all();
+        }
 
         // ORM asal: Rombel::orderBy('nama')->get().
         $rombels = collect(DB::select('SELECT id, nama FROM rombels ORDER BY nama ASC'))
@@ -215,33 +289,61 @@ class LaporanController extends Controller
         $students = collect(DB::select($studentSql, $studentBindings))
             ->map(function ($student) {
                 $student->id = (int) $student->id;
-                $student->rombel_id = $student->rombel_id === null ? null : (int) $student->rombel_id;
+                if ($student->rombel_id === null) {
+                    $student->rombel_id = null;
+                } else {
+                    $student->rombel_id = (int) $student->rombel_id;
+                }
                 $student->rombel = (object) ['nama' => $student->rombel_nama];
 
                 return $student;
             });
 
-        // ORM asal: Absensi::where('jadwal_id', $jadwal->id)->get()->keyBy('user_id').
-        $absensis = $jadwal
-            ? collect(DB::select(
+        // ORM asal: Absensi::where('jadwal_id', $jadwal->id)->get().
+        $absensis = collect();
+        if ($jadwal) {
+            $absensis = collect(DB::select(
                 'SELECT user_id, status, waktu FROM absensis WHERE jadwal_id = ?',
                 [$jadwal->id]
-            ))->keyBy('user_id')
-            : collect();
+            ));
+        }
 
         $statusPerUser = [];
         foreach ($students as $student) {
-            $statusPerUser[] = $absensis->get($student->id)->status ?? 'belum';
+            $absen = $absensis->firstWhere('user_id', $student->id);
+            if ($absen && $absen->status) {
+                $statusPerUser[] = $absen->status;
+            } else {
+                $statusPerUser[] = 'belum';
+            }
         }
         $counts = array_count_values($statusPerUser);
 
         $total = $students->count();
-        $hadir = $counts['hadir'] ?? 0;
-        $izin = $counts['izin'] ?? 0;
-        $sakit = $counts['sakit'] ?? 0;
-        $alfa = $counts['alfa'] ?? 0;
-        $belum = $counts['belum'] ?? 0;
-        $persentase = $total > 0 ? round($hadir / $total * 100) : 0;
+        $hadir = 0;
+        if (isset($counts['hadir'])) {
+            $hadir = $counts['hadir'];
+        }
+        $izin = 0;
+        if (isset($counts['izin'])) {
+            $izin = $counts['izin'];
+        }
+        $sakit = 0;
+        if (isset($counts['sakit'])) {
+            $sakit = $counts['sakit'];
+        }
+        $alfa = 0;
+        if (isset($counts['alfa'])) {
+            $alfa = $counts['alfa'];
+        }
+        $belum = 0;
+        if (isset($counts['belum'])) {
+            $belum = $counts['belum'];
+        }
+        $persentase = 0;
+        if ($total > 0) {
+            $persentase = round($hadir / $total * 100);
+        }
 
         $labels = [
             'hadir' => 'Hadir',
@@ -252,20 +354,40 @@ class LaporanController extends Controller
         ];
 
         $rows = $students->map(function ($student) use ($absensis, $labels) {
-            $status = $absensis->get($student->id)->status ?? 'belum';
+            $absen = $absensis->firstWhere('user_id', $student->id);
+            $status = 'belum';
+            if ($absen && $absen->status) {
+                $status = $absen->status;
+            }
+
+            $rombelNama = '-';
+            if ($student->rombel && $student->rombel->nama) {
+                $rombelNama = $student->rombel->nama;
+            }
+
+            $statusLabel = ucfirst($status);
+            if (isset($labels[$status])) {
+                $statusLabel = $labels[$status];
+            }
+
+            $waktu = null;
+            if ($absen) {
+                $waktu = $absen->waktu;
+            }
 
             return [
                 'nama' => $student->name,
                 'nis' => $student->nis,
-                'rombel' => $student->rombel?->nama ?? '-',
+                'rombel' => $rombelNama,
                 'kelas' => $student->kelas,
-                'status' => $labels[$status] ?? ucfirst($status),
-                'waktu' => $absensis->get($student->id)->waktu ?? null,
+                'status' => $statusLabel,
+                'waktu' => $waktu,
             ];
         })->all();
 
-        $pendampingRows = $jadwal
-            ? DB::select(
+        $pendampingRows = [];
+        if ($jadwal) {
+            $pendampingRows = DB::select(
                 'SELECT g.nama, ap.status, ap.waktu
                  FROM jadwal_pendamping jp
                  INNER JOIN gurus g ON g.id = jp.guru_id
@@ -273,13 +395,28 @@ class LaporanController extends Controller
                  WHERE jp.jadwal_id = ?
                  ORDER BY g.nama ASC',
                 [$jadwal->id]
-            )
-            : [];
+            );
+        }
         $pendampingRows = collect($pendampingRows)->map(function ($absen) use ($labels) {
+            $status = 'belum';
+            if ($absen->status) {
+                $status = $absen->status;
+            }
+
+            $statusLabel = ucfirst($status);
+            if (isset($labels[$status])) {
+                $statusLabel = $labels[$status];
+            }
+
+            $waktu = '-';
+            if ($absen->waktu) {
+                $waktu = substr($absen->waktu, 0, 5);
+            }
+
             return [
                 'nama' => $absen->nama,
-                'status' => $labels[$absen->status ?? 'belum'] ?? ucfirst($absen->status ?? 'belum'),
-                'waktu' => $absen->waktu ? substr($absen->waktu, 0, 5) : '-',
+                'status' => $statusLabel,
+                'waktu' => $waktu,
             ];
         })->all();
         $exportRows = $this->gabungkanBarisEkspor($rows, $absensis, $pendampingRows);
@@ -308,14 +445,27 @@ class LaporanController extends Controller
     private function gabungkanBarisEkspor(array $rows, $absensis, array $pendampingRows): array
     {
         $muridRows = collect($rows)->map(function ($row) {
+            $nis = '-';
+            if ($row['nis']) {
+                $nis = $row['nis'];
+            }
+            $kelas = '-';
+            if ($row['kelas']) {
+                $kelas = $row['kelas'];
+            }
+            $waktu = '-';
+            if ($row['waktu']) {
+                $waktu = substr($row['waktu'], 0, 5);
+            }
+
             return [
                 'jenis' => 'Murid',
                 'nama' => $row['nama'],
-                'nis' => $row['nis'] ?? '-',
+                'nis' => $nis,
                 'rombel' => $row['rombel'],
-                'kelas' => $row['kelas'] ?? '-',
+                'kelas' => $kelas,
                 'status' => $row['status'],
-                'waktu' => $row['waktu'] ? substr($row['waktu'], 0, 5) : '-',
+                'waktu' => $waktu,
             ];
         });
 

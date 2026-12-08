@@ -28,7 +28,11 @@ class UstadzController extends Controller
                         . strtoupper(substr($row->nama, 0, 1)) . '</div>';
                 })
                 ->editColumn('bio', function ($row) {
-                    return $row->bio ? e(\Str::limit($row->bio, 80)) : '<span class="text-muted fst-italic">Belum ada bio</span>';
+                    if ($row->bio) {
+                        return e(\Str::limit($row->bio, 80));
+                    }
+
+                    return '<span class="text-muted fst-italic">Belum ada bio</span>';
                 })
                 ->addColumn('jumlah_jadwal', function ($row) {
                     return '<span class="kurma-badge kurma-badge-success">' . $row->jadwals_count . ' jadwal</span>';
@@ -87,12 +91,15 @@ class UstadzController extends Controller
         $ustadz = Ustadz::findOrFail($id);
         $validated = $this->validateUstadz($request);
 
+        $fotoLama = $ustadz->foto;
         if ($request->hasFile('foto')) {
-            $this->hapusFoto($ustadz);
             $validated['foto'] = $this->simpanFoto($request);
         }
 
         $ustadz->update($validated);
+        if ($request->hasFile('foto') && $fotoLama) {
+            Storage::disk('public')->delete(str_replace('storage/', '', $fotoLama));
+        }
 
         return redirect()->route('admin.ustadzs.index')->with('success', 'Data ustadz berhasil diperbarui!');
     }
@@ -115,7 +122,7 @@ class UstadzController extends Controller
         return redirect()->route('admin.ustadzs.index')->with('success', 'Data ustadz berhasil dihapus.');
     }
 
-    private function validateUstadz(Request $request): array
+    private function validateUstadz(Request $request)
     {
         return $request->validate([
             'nama' => ['required', 'string', 'max:255'],
@@ -129,20 +136,20 @@ class UstadzController extends Controller
         ]);
     }
 
-    private function simpanFoto(Request $request): string
+    private function simpanFoto(Request $request)
     {
         $path = $request->file('foto')->store('ustadz', 'public');
 
         return 'storage/' . $path;
     }
 
-    private function hapusFoto(Ustadz $ustadz): void
+    private function hapusFoto(Ustadz $ustadz)
     {
         if (! $ustadz->foto) {
             return;
         }
 
-        $oldPath = ltrim(str_replace('storage/', '', $ustadz->foto), '/');
+        $oldPath = str_replace('storage/', '', $ustadz->foto);
         Storage::disk('public')->delete($oldPath);
     }
 }

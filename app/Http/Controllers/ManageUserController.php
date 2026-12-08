@@ -11,9 +11,9 @@ use Yajra\DataTables\Facades\DataTables;
 
 class ManageUserController extends Controller
 {
-    /**
-     * Tampilan Manajemen Data Siswa (Modern Institutional Dashboard)
-     */
+    
+    //Tampilan Manajemen Data Siswa (Modern Institutional Dashboard)
+     
     public function index(Request $request)
     {
         if ($request->ajax()) {
@@ -46,7 +46,12 @@ class ManageUserController extends Controller
             return DataTables::of($query)
                 ->addIndexColumn()
                 ->editColumn('nis', function ($row) {
-                    return '<span class="fw-semibold text-dark" style="font-size: 0.86rem;">'.e($row->nis ?? '-').'</span>';
+                    $nis = '-';
+                    if ($row->nis) {
+                        $nis = $row->nis;
+                    }
+
+                    return '<span class="fw-semibold text-dark" style="font-size: 0.86rem;">'.e($nis).'</span>';
                 })
                 ->addColumn('nama_lengkap', function ($row) {
                     $avatarUrl = $row->avatar_url;
@@ -65,14 +70,18 @@ class ManageUserController extends Controller
                     </div>';
                 })
                 ->addColumn('kelas', function ($row) {
-                    return $row->kelas
-                        ? '<span class="badge bg-light text-dark border px-2 py-1 fw-medium">Kelas '.e($row->kelas).'</span>'
-                        : '<span class="text-muted">-</span>';
+                    if ($row->kelas) {
+                        return '<span class="badge bg-light text-dark border px-2 py-1 fw-medium">Kelas '.e($row->kelas).'</span>';
+                    }
+
+                    return '<span class="text-muted">-</span>';
                 })
                 ->addColumn('rombel', function ($row) {
-                    return $row->rombel
-                        ? '<span class="badge bg-light text-dark border px-2 py-1 fw-medium">'.e($row->rombel->nama).'</span>'
-                        : '<span class="text-muted">-</span>';
+                    if ($row->rombel) {
+                        return '<span class="badge bg-light text-dark border px-2 py-1 fw-medium">'.e($row->rombel->nama).'</span>';
+                    }
+
+                    return '<span class="text-muted">-</span>';
                 })
                 ->addColumn('jenis_kelamin', function ($row) {
                     if ($row->jenis_kelamin === 'Laki-laki' || $row->jenis_kelamin === 'L') {
@@ -147,11 +156,23 @@ class ManageUserController extends Controller
             'email.ends_with' => 'Email siswa harus menggunakan domain resmi @smkwikrama.sch.id.',
         ]);
 
-        $email = $validated['email'] ?? (strtolower(str_replace(' ', '', $validated['nis'])).'@smkwikrama.sch.id');
+        if (isset($validated['email']) && $validated['email'] !== '') {
+            $email = $validated['email'];
+        } else {
+            $email = strtolower(str_replace(' ', '', $validated['nis'])) . '@smkwikrama.sch.id';
+        }
 
         // Deteksi tingkat kelas dari input atau rombel
         $rombel = Rombel::find($validated['rombel_id']);
-        $kelas = $validated['kelas'] ?? $this->resolveKelas($validated['rombel_id'], $rombel->nama ?? null);
+        $rombelNama = null;
+        if ($rombel) {
+            $rombelNama = $rombel->nama;
+        }
+        if (isset($validated['kelas']) && $validated['kelas'] !== '') {
+            $kelas = $validated['kelas'];
+        } else {
+            $kelas = $this->resolveKelas($validated['rombel_id'], $rombelNama);
+        }
 
         // Cek jika foto santri berdasarkan NIS sudah ada di folder public/students/
         $fotoPath = null;
@@ -220,7 +241,16 @@ class ManageUserController extends Controller
         $user->name = $validated['name'];
         $user->rombel_id = $validated['rombel_id'];
         $user->jenis_kelamin = $validated['jenis_kelamin'];
-        $user->kelas = $validated['kelas'] ?? $this->resolveKelas($validated['rombel_id'], Rombel::find($validated['rombel_id'])->nama ?? null);
+        $rombel = Rombel::find($validated['rombel_id']);
+        $rombelNama = null;
+        if ($rombel) {
+            $rombelNama = $rombel->nama;
+        }
+        if (isset($validated['kelas']) && $validated['kelas'] !== '') {
+            $user->kelas = $validated['kelas'];
+        } else {
+            $user->kelas = $this->resolveKelas($validated['rombel_id'], $rombelNama);
+        }
 
         if (! empty($validated['email'])) {
             $user->email = $validated['email'];
@@ -271,7 +301,11 @@ class ManageUserController extends Controller
 
         $kelas = User::where('rombel_id', $rombelId)->whereNotNull('kelas')->value('kelas');
 
-        return $kelas ?: '10';
+        if ($kelas) {
+            return $kelas;
+        }
+
+        return '10';
     }
 
     /**
@@ -325,10 +359,22 @@ class ManageUserController extends Controller
         $ignoreKeywords = ['total', 'jumlah', 'keseluruhan', 'rekap', 'wilayah', 'rayon', 'semester', 'tahun', 'smk wikrama'];
 
         foreach ($items as $item) {
-            $nis = isset($item['nis']) ? trim((string) $item['nis']) : '';
-            $nama = isset($item['name']) ? trim((string) $item['name']) : '';
-            $rombelNama = isset($item['rombel']) ? trim((string) $item['rombel']) : 'PPLG 1';
-            $jk = isset($item['jenis_kelamin']) ? trim((string) $item['jenis_kelamin']) : 'Laki-laki';
+            $nis = '';
+            if (isset($item['nis'])) {
+                $nis = trim((string) $item['nis']);
+            }
+            $nama = '';
+            if (isset($item['name'])) {
+                $nama = trim((string) $item['name']);
+            }
+            $rombelNama = 'PPLG 1';
+            if (isset($item['rombel'])) {
+                $rombelNama = trim((string) $item['rombel']);
+            }
+            $jk = 'Laki-laki';
+            if (isset($item['jenis_kelamin'])) {
+                $jk = trim((string) $item['jenis_kelamin']);
+            }
 
             // Lewati baris jika NIS atau Nama kosong
             if (empty($nis) || empty($nama)) {
@@ -355,14 +401,21 @@ class ManageUserController extends Controller
             } elseif (in_array(strtolower($jk), ['p', 'perempuan', 'wanita', 'female'])) {
                 $jkClean = 'Perempuan';
             } else {
-                $jkClean = str_contains(strtolower($jk), 'perempuan') ? 'Perempuan' : 'Laki-laki';
+                if (str_contains(strtolower($jk), 'perempuan')) {
+                    $jkClean = 'Perempuan';
+                } else {
+                    $jkClean = 'Laki-laki';
+                }
             }
 
             // Cari atau buat rombel otomatis jika belum ada
             if (empty($rombelNama)) {
                 $rombelNama = 'PPLG 1';
             }
-            $rombelId = $rombels[$rombelNama] ?? null;
+            $rombelId = null;
+            if (isset($rombels[$rombelNama])) {
+                $rombelId = $rombels[$rombelNama];
+            }
             if (! $rombelId) {
                 $newRombel = Rombel::firstOrCreate(['nama' => $rombelNama]);
                 $rombelId = $newRombel->id;

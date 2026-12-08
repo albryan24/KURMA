@@ -15,7 +15,8 @@ class DatabaseSeeder extends Seeder
     public function run(): void
     {
         $this->call([
-            FreshDatabaseSeeder::class,
+            AdminSeeder::class,
+            RombelSeeder::class,
         ]);
     }
 }

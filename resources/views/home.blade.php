@@ -16,13 +16,13 @@
             @endif
         </p>
     </div>
-    @guest
+    @if (!Auth::check())
     <div>
         <a href="{{ route('login') }}" class="btn btn-kurma-primary">
             Masuk untuk Isi Makan
         </a>
     </div>
-    @endguest
+    @endif
 </div>
 
 <!-- ================= WAKTU SHOLAT BOGOR (PALING ATAS) ================= -->

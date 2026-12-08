@@ -166,7 +166,11 @@
     <!-- ================= 2. GRID PEMBAGIAN RUANGAN & ROMBEL ================= -->
     <div class="mb-4" id="pembagian-ruangan">
         @php
-            $totalRombel = $pembagianRuangans->sum(fn ($r) => (int) filled($r->rombel_1) + (int) filled($r->rombel_2));
+            $totalRombel = 0;
+            foreach ($pembagianRuangans as $r) {
+                if ($r->rombel_1) $totalRombel++;
+                if ($r->rombel_2) $totalRombel++;
+            }
         @endphp
         <div class="d-flex justify-content-between align-items-center mb-3">
             <h3 class="fw-bold text-dark mb-0" style="font-size: 1.15rem; letter-spacing: -0.02em;">
@@ -224,8 +228,8 @@
                 <div class="col-md-3">
                     <select name="status" class="form-select">
                         <option value="">Semua Status</option>
-                        <option value="akan_datang" @selected($status == 'akan_datang')>Akan Datang</option>
-                        <option value="selesai" @selected($status == 'selesai')>Selesai</option>
+                        <option value="akan_datang" {{ $status == 'akan_datang' ? 'selected' : '' }}>Akan Datang</option>
+                        <option value="selesai" {{ $status == 'selesai' ? 'selected' : '' }}>Selesai</option>
                     </select>
                 </div>
                 <div class="col-md-4 d-flex gap-2">

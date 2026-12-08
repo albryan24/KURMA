@@ -32,10 +32,10 @@ Route::get('/notulensi-kajian', [NotulensiController::class, 'index'])->name('no
 // Route untuk tamu yang belum login (Guest)
 Route::middleware(['IsGuest'])->group(function () {
     Route::get('/login', [UserController::class, 'index'])->name('login');
-    Route::post('/login', [UserController::class, 'authentication'])->name('login.auth');
+    Route::post('/login', [UserController::class, 'authentication'])->middleware('throttle:5,1')->name('login.auth');
 
     Route::get('/register', [UserController::class, 'register'])->name('register');
-    Route::post('/register', [UserController::class, 'store'])->name('register.store');
+    Route::post('/register', [UserController::class, 'store'])->middleware('throttle:5,1')->name('register.store');
 
 });
 

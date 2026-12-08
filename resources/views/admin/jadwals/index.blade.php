@@ -126,13 +126,13 @@
                         <label class="form-label-custom" for="peserta">Peserta</label>
                         <select class="form-select form-select-custom w-100" id="peserta" name="peserta" required>
                             @php $pesertaVal = old('peserta', $jadwalAktif->peserta ?? 'Putra XI'); @endphp
-                            <option value="Putra XI" @selected($pesertaVal == 'Putra XI')>Putra XI</option>
-                            <option value="Putri XI" @selected($pesertaVal == 'Putri XI')>Putri XI</option>
-                            <option value="Putra X" @selected($pesertaVal == 'Putra X')>Putra X</option>
-                            <option value="Putri X" @selected($pesertaVal == 'Putri X')>Putri X</option>
-                            <option value="Putra XII" @selected($pesertaVal == 'Putra XII')>Putra XII</option>
-                            <option value="Putri XII" @selected($pesertaVal == 'Putri XII')>Putri XII</option>
-                            <option value="Semua Santri" @selected($pesertaVal == 'Semua Santri')>Semua Santri</option>
+                            <option value="Putra XI" {{ $pesertaVal == 'Putra XI' ? 'selected' : '' }}>Putra XI</option>
+                            <option value="Putri XI" {{ $pesertaVal == 'Putri XI' ? 'selected' : '' }}>Putri XI</option>
+                            <option value="Putra X" {{ $pesertaVal == 'Putra X' ? 'selected' : '' }}>Putra X</option>
+                            <option value="Putri X" {{ $pesertaVal == 'Putri X' ? 'selected' : '' }}>Putri X</option>
+                            <option value="Putra XII" {{ $pesertaVal == 'Putra XII' ? 'selected' : '' }}>Putra XII</option>
+                            <option value="Putri XII" {{ $pesertaVal == 'Putri XII' ? 'selected' : '' }}>Putri XII</option>
+                            <option value="Semua Santri" {{ $pesertaVal == 'Semua Santri' ? 'selected' : '' }}>Semua Santri</option>
                         </select>
                     </div>
 
@@ -141,7 +141,7 @@
                         <label class="form-label-custom" for="ustadz_id">Pemateri</label>
                         <select class="form-select form-select-custom w-100" id="ustadz_id" name="ustadz_id" required>
                             @foreach($ustadzs as $ustadz)
-                                <option value="{{ $ustadz->id }}" @selected(old('ustadz_id', $jadwalAktif->ustadz_id) == $ustadz->id)>
+                                <option value="{{ $ustadz->id }}" {{ old('ustadz_id', $jadwalAktif->ustadz_id) == $ustadz->id ? 'selected' : '' }}>
                                     {{ $ustadz->nama }}
                                 </option>
                             @endforeach
@@ -153,10 +153,10 @@
                         <label class="form-label-custom" for="penanggung_jawab">Penanggung Jawab</label>
                         <select class="form-select form-select-custom w-100" id="penanggung_jawab" name="penanggung_jawab" required>
                             @php $pjVal = old('penanggung_jawab', $jadwalAktif->penanggung_jawab ?? 'Koordinator Putra'); @endphp
-                            <option value="Koordinator Putra" @selected($pjVal == 'Koordinator Putra')>Koordinator Putra</option>
-                            <option value="Koordinator Putri" @selected($pjVal == 'Koordinator Putri')>Koordinator Putri</option>
-                            <option value="Ketua DKM" @selected($pjVal == 'Ketua DKM')>Ketua DKM</option>
-                            <option value="Panitia Pengajian" @selected($pjVal == 'Panitia Pengajian')>Panitia Pengajian</option>
+                            <option value="Koordinator Putra" {{ $pjVal == 'Koordinator Putra' ? 'selected' : '' }}>Koordinator Putra</option>
+                            <option value="Koordinator Putri" {{ $pjVal == 'Koordinator Putri' ? 'selected' : '' }}>Koordinator Putri</option>
+                            <option value="Ketua DKM" {{ $pjVal == 'Ketua DKM' ? 'selected' : '' }}>Ketua DKM</option>
+                            <option value="Panitia Pengajian" {{ $pjVal == 'Panitia Pengajian' ? 'selected' : '' }}>Panitia Pengajian</option>
                         </select>
                     </div>
                 </div>
@@ -185,8 +185,12 @@
 
     <!-- ================= CARD 2: KELOLA PEMBAGIAN RUANGAN (SCREENSHOT 2) ================= -->
     <div class="schedule-card shadow-sm" id="pembagian-ruangan">
-        @php 
-            $totalRombel = $pembagianRuangans->sum(fn ($r) => (int) filled($r->rombel_1) + (int) filled($r->rombel_2)); 
+        @php
+            $totalRombel = 0;
+            foreach ($pembagianRuangans as $r) {
+                if ($r->rombel_1) $totalRombel++;
+                if ($r->rombel_2) $totalRombel++;
+            }
         @endphp
         <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
             <h3 class="schedule-title mb-0">

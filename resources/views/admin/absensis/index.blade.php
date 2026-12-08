@@ -214,13 +214,13 @@
             @method('PUT')
             <div class="row g-2">
                 @foreach($jadwal->pendampingGurus as $guru)
-                    @php $statusPendamping = $absensiPendamping->get($guru->id); @endphp
+                    @php $statusPendamping = $absensiPendamping->firstWhere('guru_id', $guru->id); @endphp
                     <div class="col-12 col-md-6 col-xl-4">
                         <label class="form-label small fw-semibold mb-1">{{ $guru->nama }}</label>
                         <select name="status[{{ $guru->id }}]" class="form-select form-select-sm" required>
-                            <option value="" @selected(!$statusPendamping) disabled>Pilih status</option>
+                            <option value="" {{ !$statusPendamping ? 'selected' : '' }} disabled>Pilih status</option>
                             @foreach(['hadir' => 'Hadir', 'izin' => 'Izin', 'sakit' => 'Sakit', 'alfa' => 'Alfa'] as $value => $label)
-                                <option value="{{ $value }}" @selected(($statusPendamping->status ?? '') === $value)>{{ $label }}</option>
+                                <option value="{{ $value }}" {{ ($statusPendamping->status ?? '') === $value ? 'selected' : '' }}>{{ $label }}</option>
                             @endforeach
                         </select>
                     </div>
@@ -291,9 +291,9 @@
         <div style="min-width: 130px;">
             <select class="form-select-inst w-100" id="filterKelas">
                 <option value="">Semua Kelas</option>
-                <option value="10" @selected($selectedKelas === '10')>Kelas 10</option>
-                <option value="11" @selected($selectedKelas === '11')>Kelas 11</option>
-                <option value="12" @selected($selectedKelas === '12')>Kelas 12</option>
+                <option value="10" {{ $selectedKelas === '10' ? 'selected' : '' }}>Kelas 10</option>
+                <option value="11" {{ $selectedKelas === '11' ? 'selected' : '' }}>Kelas 11</option>
+                <option value="12" {{ $selectedKelas === '12' ? 'selected' : '' }}>Kelas 12</option>
             </select>
         </div>
 
@@ -302,7 +302,7 @@
             <select class="form-select-inst w-100" id="filterRombelSelect">
                 <option value="">Semua Rombel</option>
                 @foreach($rombels as $r)
-                    <option value="{{ $r->nama }}" @selected($selectedRombelNama === $r->nama)>{{ $r->nama }}</option>
+                    <option value="{{ $r->nama }}" {{ $selectedRombelNama === $r->nama ? 'selected' : '' }}>{{ $r->nama }}</option>
                 @endforeach
             </select>
         </div>
@@ -311,8 +311,8 @@
         <div style="min-width: 170px;">
             <select class="form-select-inst w-100" id="filterJK">
                 <option value="">Semua Gender</option>
-                <option value="Laki-laki" @selected($selectedJK === 'Laki-laki')>Laki-laki (Putra)</option>
-                <option value="Perempuan" @selected($selectedJK === 'Perempuan')>Perempuan (Putri)</option>
+                <option value="Laki-laki" {{ $selectedJK === 'Laki-laki' ? 'selected' : '' }}>Laki-laki (Putra)</option>
+                <option value="Perempuan" {{ $selectedJK === 'Perempuan' ? 'selected' : '' }}>Perempuan (Putri)</option>
             </select>
         </div>
 
@@ -364,7 +364,7 @@
                 <tbody style="font-size: 0.84rem;">
                     @forelse($allStudents as $index => $student)
                         @php
-                            $absen = $absensis->get($student->id);
+                            $absen = $absensis->firstWhere('user_id', $student->id);
                             $status = $absen ? $absen->status : 'belum';
                             $waktu = ($absen && $absen->waktu) ? date('H:i', strtotime($absen->waktu)) . ' WIB' : '--:--';
                             $rombelName = $student->rombel->nama ?? '-';
@@ -523,7 +523,7 @@
                         Reset Kehadiran
                     </button>
                     <button type="button" class="btn btn-light btn-sm rounded-pill px-3" data-bs-dismiss="modal">Batal</button>
-                    <button type="submit" class="btn btn-kurma btn-sm rounded-pill px-3" @disabled(!$jadwal)>Simpan Status</button>
+                    <button type="submit" class="btn btn-kurma btn-sm rounded-pill px-3" {{ !$jadwal ? 'disabled' : '' }}>Simpan Status</button>
                 </div>
             </form>
         </div>

@@ -8,7 +8,6 @@ use App\Models\Rombel;
 use App\Exports\PesananMakanExport;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Carbon;
 use Maatwebsite\Excel\Facades\Excel;
 use SimpleSoftwareIO\QrCode\Facades\QrCode;
@@ -27,18 +26,27 @@ class PesananMakanController extends Controller
         $periode = PeriodeMakan::latest()->first();
         $periodeTerbuka = $this->periodeMasihTerbuka($periode);
 
-        $rombelAkun = $this->normalizeRombelOption($user->rombel?->nama);
-        $rombelOptions = $user->role === 'admin'
-            ? Rombel::JURUSAN_OPTIONS
-            : array_filter([$rombelAkun]);
-        $selectedRombelNama = $user->role === 'admin'
-            ? $this->normalizeRombelOption($request->query('rombel_nama'))
-            : $rombelAkun;
+        $rombelAkun = null;
+        if ($user->rombel) {
+            $rombelAkun = $this->normalizeRombelOption($user->rombel->nama);
+        }
+        $rombelOptions = Rombel::JURUSAN_OPTIONS;
+        $selectedRombelNama = $this->normalizeRombelOption($request->query('rombel_nama'));
+        if (! $selectedRombelNama) {
+            $selectedRombelNama = $rombelAkun;
+        }
 
-        $rombelTerpilih = $selectedRombelNama && $this->normalizeRombelOption($user->rombel?->nama) === $selectedRombelNama
-            ? $user->rombel
-            : ($selectedRombelNama ? Rombel::where('nama', $selectedRombelNama)->first() : null);
-        $selectedRombelDisplay = $rombelTerpilih?->nama ?? $selectedRombelNama;
+        $rombelTerpilih = null;
+        if ($selectedRombelNama && $rombelAkun === $selectedRombelNama) {
+            $rombelTerpilih = $user->rombel;
+        } elseif ($selectedRombelNama) {
+            $rombelTerpilih = Rombel::where('nama', $selectedRombelNama)->first();
+        }
+
+        $selectedRombelDisplay = $selectedRombelNama;
+        if ($rombelTerpilih) {
+            $selectedRombelDisplay = $rombelTerpilih->nama;
+        }
 
         // 2. Ambil pesanan rombel yang dipilih untuk periode aktif.
         $pesananUser = null;
@@ -48,28 +56,46 @@ class PesananMakanController extends Controller
                 ->latest()
                 ->first();
         }
-        $bisaEditPesanan = ! $pesananUser
-            || $user->role === 'admin'
-            || $pesananUser->user_id === $user->id;
+        $adaPemesanLain = false;
+        if ($periode && $rombelTerpilih) {
+            $adaPemesanLain = PesananMakan::where('rombel_id', $rombelTerpilih->id)
+                ->where('periode_makan_id', $periode->id)
+                ->where('user_id', '!=', $user->id)
+                ->exists();
+        }
+        $bisaEditPesanan = ! $adaPemesanLain || $user->role === 'admin';
 
         // 3. Generate Live QR Code menggunakan package simple-qrcode
-        $qrContent = $pesananUser
-            ? "KURMA-KONSUMSI|ID:{$pesananUser->id}|ROMBEL:{$pesananUser->rombel->nama}|PORSI:{$pesananUser->jumlah}|VERIFIKASI-DKM"
-            : "KURMA-KONSUMSI|USER:{$user->name}|ROMBEL:" . ($selectedRombelDisplay ?? 'UMUM');
+        if ($pesananUser) {
+            $qrContent = "KURMA-KONSUMSI|ID:{$pesananUser->id}|ROMBEL:{$pesananUser->rombel->nama}|PORSI:{$pesananUser->jumlah}|VERIFIKASI-DKM";
+        } else {
+            $rombelLabel = 'UMUM';
+            if ($selectedRombelDisplay) {
+                $rombelLabel = $selectedRombelDisplay;
+            }
+            $qrContent = "KURMA-KONSUMSI|USER:{$user->name}|ROMBEL:" . $rombelLabel;
+        }
 
         $qrCode = QrCode::size(135)
             ->color(13, 56, 36)
             ->generate($qrContent);
 
         // 4. Daftar Seluruh Pesanan Rombel (Tabel Bawah)
-        $pesananList = PesananMakan::with(['user', 'rombel', 'periodeMakan'])
-            ->when($periode, fn ($query) => $query->where('periode_makan_id', $periode->id))
-            ->latest()
-            ->paginate(8);
+        $pesananQuery = PesananMakan::with(['user', 'rombel', 'periodeMakan']);
+        if ($periode) {
+            $pesananQuery->where('periode_makan_id', $periode->id);
+        }
+        $pesananList = $pesananQuery->latest()->paginate(8);
 
         // 5. Total Porsi Keseluruhan
-        $totalPorsiSemua = PesananMakan::when($periode, fn ($query) => $query->where('periode_makan_id', $periode->id))
-            ->sum('jumlah');
+        $totalQuery = PesananMakan::query();
+        if ($periode) {
+            $totalQuery->where('periode_makan_id', $periode->id);
+        }
+        $totalPorsiSemua = 0;
+        foreach ($totalQuery->get() as $pesananItem) {
+            $totalPorsiSemua += $pesananItem->jumlah;
+        }
         $bisaMemesan = $periodeTerbuka && ($user->role === 'admin' || count($rombelOptions) > 0);
 
         return view('pesanan-makan.index', compact(
@@ -97,6 +123,7 @@ class PesananMakanController extends Controller
 
         $validated = $request->validate([
             'nama_perwakilan' => ['required', 'string', 'max:255'],
+            'nama_makanan' => ['required', 'string', 'max:255'],
             'rombel_nama' => ['required', 'string', 'in:' . implode(',', Rombel::JURUSAN_OPTIONS)],
             'jumlah' => ['required', 'integer', 'min:1'],
             'catatan' => ['nullable', 'string', 'max:500'],
@@ -115,42 +142,46 @@ class PesananMakanController extends Controller
             return redirect()->back()->with('error', 'Periode pemesanan sudah ditutup atau belum dibuka.');
         }
 
-        $rombelAkun = $this->normalizeRombelOption($user->rombel?->nama);
-        if ($user->role !== 'admin' && $validated['rombel_nama'] !== $rombelAkun) {
-            return redirect()->back()->with('error', 'Pesanan hanya dapat dikirim untuk rombel akun Anda.');
+        preg_match('/^(.+?)\s+(\d+)$/', $validated['rombel_nama'], $jurusanMatch);
+        $mapTingkat = ['10' => 'X', '11' => 'XI', '12' => 'XII'];
+        $tingkat = 'X';
+        if (isset($mapTingkat[$user->kelas])) {
+            $tingkat = $mapTingkat[$user->kelas];
+        }
+        $namaRombelLengkap = $jurusanMatch[1] . ' ' . $tingkat . '-' . $jurusanMatch[2];
+        $rombel = Rombel::where('nama', $validated['rombel_nama'])->first();
+        if (! $rombel && $user->rombel && $this->normalizeRombelOption($user->rombel->nama) === $validated['rombel_nama']) {
+            $rombel = $user->rombel;
+        }
+        if (! $rombel) {
+            $rombel = Rombel::firstOrCreate(['nama' => $namaRombelLengkap]);
         }
 
-        preg_match('/^(.+?)\s+(\d+)$/', $validated['rombel_nama'], $jurusanMatch);
-        $tingkat = ['10' => 'X', '11' => 'XI', '12' => 'XII'][$user->kelas] ?? 'X';
-        $namaRombelLengkap = $jurusanMatch[1] . ' ' . $tingkat . '-' . $jurusanMatch[2];
-        $namaRombel = $user->rombel?->nama ?? $namaRombelLengkap;
-
-        $pesananSebelumnya = PesananMakan::where('rombel_id', $user->rombel_id ?? 0)
+        $pesananSebelumnya = PesananMakan::where('rombel_id', $rombel->id)
             ->where('periode_makan_id', $periode->id)
-            ->first();
-        if ($user->role !== 'admin' && $pesananSebelumnya && $pesananSebelumnya->user_id !== $user->id) {
+            ->where('user_id', '!=', $user->id)
+            ->exists();
+        if ($user->role !== 'admin' && $pesananSebelumnya) {
             return redirect()->back()->with('error', 'Pesanan rombel ini sudah dikirim oleh perwakilan lain. Hubungi admin untuk perubahan.');
         }
 
-        DB::transaction(function () use ($validated, $periode, $user, $namaRombel) {
-            $rombel = Rombel::firstOrCreate(['nama' => $namaRombel]);
+        $catatan = null;
+        if (isset($validated['catatan'])) {
+            $catatan = $validated['catatan'];
+        }
 
-            // Satu rombel hanya memiliki satu rekap untuk setiap periode makan.
-            PesananMakan::updateOrCreate(
-                [
-                    'rombel_id' => $rombel->id,
-                    'periode_makan_id' => $periode->id,
-                ],
-                [
-                    'user_id' => $user->id,
-                    'nama_perwakilan' => $validated['nama_perwakilan'],
-                    'jumlah' => $validated['jumlah'],
-                    'catatan' => $validated['catatan'] ?? null,
-                ]
-            );
-        });
+        // Setiap makanan disimpan sebagai baris pesanan tersendiri.
+        PesananMakan::create([
+            'user_id' => $user->id,
+            'rombel_id' => $rombel->id,
+            'periode_makan_id' => $periode->id,
+            'nama_makanan' => $validated['nama_makanan'],
+            'nama_perwakilan' => $validated['nama_perwakilan'],
+            'jumlah' => $validated['jumlah'],
+            'catatan' => $catatan,
+        ]);
 
-        return redirect()->route('pesanan-makan.index', ['rombel_nama' => $namaRombel])->with('success', 'Pesanan makan rombel berhasil disimpan!');
+        return redirect()->route('pesanan-makan.index', ['rombel_nama' => $validated['rombel_nama']])->with('success', 'Pesanan makan berhasil disimpan!');
     }
 
     /**
@@ -170,6 +201,7 @@ class PesananMakanController extends Controller
         }
 
         $validated = $request->validate([
+            'nama_makanan' => ['required', 'string', 'max:255'],
             'jumlah' => ['required', 'integer', 'min:1'],
             'catatan' => ['nullable', 'string', 'max:500'],
         ], [
@@ -214,7 +246,11 @@ class PesananMakanController extends Controller
 
         if (preg_match('/^(.+?)\s+(?:X|XI|XII)-(\d+)$/', $nama, $match)) {
             $namaPilihan = $match[1] . ' ' . $match[2];
-            return in_array($namaPilihan, Rombel::JURUSAN_OPTIONS, true) ? $namaPilihan : null;
+            if (in_array($namaPilihan, Rombel::JURUSAN_OPTIONS, true)) {
+                return $namaPilihan;
+            }
+
+            return null;
         }
 
         return null;
@@ -245,11 +281,32 @@ class PesananMakanController extends Controller
 
             return DataTables::of($pesanans)
                 ->addIndexColumn()
+                ->addColumn('nama_makanan', function ($row) {
+                    if ($row->nama_makanan) {
+                        return e($row->nama_makanan);
+                    }
+                    if ($row->periodeMakan) {
+                        return e($row->periodeMakan->menu_makanan);
+                    }
+
+                    return '-';
+                })
                 ->addColumn('pemesan', function ($row) {
-                    return $row->nama_perwakilan ?: ($row->user ? $row->user->name : '-');
+                    if ($row->nama_perwakilan) {
+                        return $row->nama_perwakilan;
+                    }
+                    if ($row->user) {
+                        return $row->user->name;
+                    }
+
+                    return '-';
                 })
                 ->addColumn('rombel_nama', function ($row) {
-                    return $row->rombel ? $row->rombel->nama : '-';
+                    if ($row->rombel) {
+                        return $row->rombel->nama;
+                    }
+
+                    return '-';
                 })
                 ->editColumn('jumlah', function ($row) {
                     return '<strong>' . $row->jumlah . '</strong> Porsi';
@@ -272,7 +329,10 @@ class PesananMakanController extends Controller
 
         $periode = PeriodeMakan::latest()->first();
         $periodes = PeriodeMakan::orderByDesc('tanggal_buka')->get();
-        $totalPorsi = PesananMakan::sum('jumlah');
+        $totalPorsi = 0;
+        foreach (PesananMakan::all() as $pesananItem) {
+            $totalPorsi += $pesananItem->jumlah;
+        }
         $totalRombelMemesan = PesananMakan::distinct('rombel_id')->count('rombel_id');
 
         return view('admin.pesanan-makans.index', compact('periode', 'periodes', 'totalPorsi', 'totalRombelMemesan'));

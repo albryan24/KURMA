@@ -20,8 +20,10 @@ class AbsensiController extends Controller
             ->where('tanggal', '>=', now()->toDateString())
             ->orderBy('tanggal')
             ->orderBy('waktu_mulai')
-            ->first()
-            ?? Jadwal::with(['ustadz', 'pendampingGurus'])->latest('tanggal')->first();
+            ->first();
+        if (! $jadwal) {
+            $jadwal = Jadwal::with(['ustadz', 'pendampingGurus'])->latest('tanggal')->first();
+        }
 
         // daftar santri (admin tidak ikut)
         $selectedRombelNama = $request->query('rombel');
@@ -55,7 +57,10 @@ class AbsensiController extends Controller
             $studentsQuery->where('rombel_id', $request->rombel_id);
         } elseif ($request->filled('rombel')) {
             $rombelId = Rombel::where('nama', $selectedRombelNama)->value('id');
-            $studentsQuery->where('rombel_id', $rombelId ?? 0);
+            if (! $rombelId) {
+                $rombelId = 0;
+            }
+            $studentsQuery->where('rombel_id', $rombelId);
         }
 
         // ambil data siswa
@@ -66,8 +71,7 @@ class AbsensiController extends Controller
         if ($jadwal) {
             $absensis = Absensi::where('jadwal_id', $jadwal->id)
                 ->select('id', 'jadwal_id', 'user_id', 'status', 'waktu')
-                ->get()
-                ->keyBy('user_id');
+                ->get();
         }
 
         // hitung statistik kehadiran
@@ -83,9 +87,11 @@ class AbsensiController extends Controller
 
         // guru buat pilih pendamping
         $gurus = Guru::orderBy('nama')->get();
-        $absensiPendamping = $jadwal
-            ? AbsensiPendamping::where('jadwal_id', $jadwal->id)->get()->keyBy('guru_id')
-            : collect();
+        if ($jadwal) {
+            $absensiPendamping = AbsensiPendamping::where('jadwal_id', $jadwal->id)->get();
+        } else {
+            $absensiPendamping = collect();
+        }
 
         // total santri + putra/putri buat pill filter
         $totalSantriAll = User::where('role', '!=', 'admin')->count();
@@ -128,15 +134,6 @@ class AbsensiController extends Controller
             'status' => ['required', 'in:hadir,izin,sakit,alfa'],
         ]);
 
-        // pastikan yang diabsen santri, bukan admin
-        if (! User::where('id', $validated['user_id'])->where('role', '!=', 'admin')->exists()) {
-            if ($request->ajax()) {
-                return response()->json(['success' => false, 'message' => 'Data santri tidak ditemukan.'], 422);
-            }
-
-            return redirect()->back()->with('error', 'Data santri tidak ditemukan.');
-        }
-
         $waktu = \Carbon\Carbon::now('Asia/Jakarta')->format('H:i:s');
 
         $absensi = Absensi::updateOrCreate(
@@ -154,11 +151,16 @@ class AbsensiController extends Controller
             $rekap = Absensi::where('jadwal_id', $validated['jadwal_id'])->get(['status']);
             $lainnya = $rekap->whereIn('status', ['izin', 'sakit', 'alfa'])->count();
 
+            $waktu = null;
+            if ($absensi->waktu) {
+                $waktu = date('H:i', strtotime($absensi->waktu));
+            }
+
             return response()->json([
                 'success' => true,
                 'status' => $absensi->status,
                 'status_label' => ['hadir' => 'Hadir', 'izin' => 'Izin', 'sakit' => 'Sakit', 'alfa' => 'Alfa'][$absensi->status],
-                'waktu' => $absensi->waktu ? date('H:i', strtotime($absensi->waktu)) : null,
+                'waktu' => $waktu,
                 'absensi_id' => $absensi->id,
                 'reset_url' => route('admin.absensis.destroy', $absensi),
                 'hadir' => $rekap->where('status', 'hadir')->count(),
@@ -180,12 +182,20 @@ class AbsensiController extends Controller
 
         $jadwal = Jadwal::findOrFail($jadwalId);
 
-        $guruIds = collect($validated['pendamping'] ?? [])
-            ->map(fn ($nama) => trim($nama))
-            ->filter()
-            ->unique()
-            ->map(fn ($nama) => Guru::firstOrCreate(['nama' => $nama])->id)
-            ->all();
+        $daftarPendamping = [];
+        if (isset($validated['pendamping'])) {
+            $daftarPendamping = $validated['pendamping'];
+        }
+        $guruIds = [];
+        foreach ($daftarPendamping as $nama) {
+            $nama = trim($nama);
+            if ($nama !== '') {
+                $guru = Guru::firstOrCreate(['nama' => $nama]);
+                if (! in_array($guru->id, $guruIds, true)) {
+                    $guruIds[] = $guru->id;
+                }
+            }
+        }
 
         $jadwal->pendampingGurus()->sync($guruIds);
 
@@ -201,18 +211,26 @@ class AbsensiController extends Controller
         ]);
 
         $jadwal = Jadwal::with('pendampingGurus')->findOrFail($jadwalId);
-        $guruIds = $jadwal->pendampingGurus->pluck('id')->map(fn ($id) => (int) $id)->all();
+        $guruIds = [];
+        foreach ($jadwal->pendampingGurus as $guru) {
+            $guruIds[] = (int) $guru->id;
+        }
 
         foreach ($validated['status'] as $guruId => $status) {
             if (! in_array((int) $guruId, $guruIds, true)) {
                 return redirect()->back()->with('error', 'Guru tersebut bukan pendamping pada sesi ini.');
             }
 
+            $waktu = null;
+            if ($status === 'hadir') {
+                $waktu = now('Asia/Jakarta')->format('H:i:s');
+            }
+
             AbsensiPendamping::updateOrCreate(
                 ['jadwal_id' => $jadwal->id, 'guru_id' => (int) $guruId],
                 [
                     'status' => $status,
-                    'waktu' => $status === 'hadir' ? now('Asia/Jakarta')->format('H:i:s') : null,
+                    'waktu' => $waktu,
                 ]
             );
         }

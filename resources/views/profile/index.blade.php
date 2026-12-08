@@ -136,7 +136,7 @@
                                 <select name="jurusan" id="profileJurusan" class="form-select @error('jurusan') is-invalid @enderror" required>
                                     <option value="">Pilih jurusan</option>
                                     @foreach($jurusanRombel as $jurusan)
-                                        <option value="{{ $jurusan }}" @selected($selectedJurusan === $jurusan)>{{ $jurusan }}</option>
+                                        <option value="{{ $jurusan }}" {{ $selectedJurusan === $jurusan ? 'selected' : '' }}>{{ $jurusan }}</option>
                                     @endforeach
                                 </select>
                                 @error('jurusan')<small class="text-danger">{{ $message }}</small>@enderror
@@ -146,7 +146,7 @@
                                 <select name="tingkat" id="profileTingkat" class="form-select @error('tingkat') is-invalid @enderror" required>
                                     <option value="">Pilih kelas</option>
                                     @foreach(['X', 'XI', 'XII'] as $tingkat)
-                                        <option value="{{ $tingkat }}" @selected($selectedTingkat === $tingkat)>{{ $tingkat }}</option>
+                                        <option value="{{ $tingkat }}" {{ $selectedTingkat === $tingkat ? 'selected' : '' }}>{{ $tingkat }}</option>
                                     @endforeach
                                 </select>
                                 @error('tingkat')<small class="text-danger">{{ $message }}</small>@enderror

@@ -57,7 +57,11 @@ class NotulensiController extends Controller
             return DataTables::of($notulensis)
                 ->addIndexColumn()
                 ->addColumn('ustadz_nama', function ($row) {
-                    return $row->ustadz ? $row->ustadz->nama : '-';
+                    if ($row->ustadz) {
+                        return $row->ustadz->nama;
+                    }
+
+                    return '-';
                 })
                 ->editColumn('tanggal', function ($row) {
                     return \Carbon\Carbon::parse($row->tanggal)->translatedFormat('d M Y');
@@ -182,7 +186,7 @@ class NotulensiController extends Controller
         // kalau ganti pdf, hapus file lama
         if ($request->hasFile('file_pdf')) {
             if ($notulensi->file_path) {
-                $oldPath = ltrim(str_replace('storage/', '', $notulensi->file_path), '/');
+                $oldPath = str_replace('storage/', '', $notulensi->file_path);
                 Storage::disk('public')->delete($oldPath);
             }
 
@@ -201,7 +205,7 @@ class NotulensiController extends Controller
         $notulensi = Notulensi::findOrFail($id);
 
         if ($notulensi->file_path) {
-            $oldPath = ltrim(str_replace('storage/', '', $notulensi->file_path), '/');
+            $oldPath = str_replace('storage/', '', $notulensi->file_path);
             Storage::disk('public')->delete($oldPath);
         }
 

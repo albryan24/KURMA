@@ -208,7 +208,9 @@
 
                 <div class="d-flex align-items-center gap-2 gap-sm-3">
                     <!-- Notifications: latest announcements -->
-                    @php($notifikasiTerbaru = \App\Models\Pengumuman::orderByDesc('tanggal')->orderByDesc('id')->limit(5)->get())
+                    @php
+                        $notifikasiTerbaru = \App\Models\Pengumuman::orderBy('tanggal', 'desc')->orderBy('id', 'desc')->limit(5)->get();
+                    @endphp
                     <div>
                         <a id="notificationOpen" class="sidebar-toggle-btn position-relative text-decoration-none" href="{{ route('pengumuman.index') }}" aria-label="Buka notifikasi" aria-haspopup="dialog" aria-controls="notificationModal">
                             <i data-lucide="bell" style="width:17px;height:17px;"></i>
@@ -283,7 +285,9 @@
             <div class="notification-panel-body">
                 <div id="notificationList">
                     @foreach($notifikasiTerbaru as $notifikasi)
-                        @continue(\Illuminate\Support\Str::lower($notifikasi->judul) === 'tata tertib pengajian malam wikrama')
+                        @if(strtolower($notifikasi->judul) === 'tata tertib pengajian malam wikrama')
+                            @continue
+                        @endif
                         <a class="notification-item" href="{{ route('pengumuman.index') }}">
                             <p class="fw-semibold text-dark mb-1">{{ $notifikasi->judul }}</p>
                             <p class="kurma-subtitle mb-0">{{ \Illuminate\Support\Str::limit($notifikasi->isi, 130) }}</p>

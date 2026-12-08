@@ -55,10 +55,7 @@ class DokumentasiHalaqahController extends Controller
             'foto.max' => 'Ukuran foto maksimal 5 MB.',
         ]);
 
-        $foto = $request->file('foto');
-        $namaFoto = time() . '_' . $foto->getClientOriginalName();
-        Storage::disk('public')->putFileAs('dokumentasi-halaqah', $foto, $namaFoto);
-        $validated['foto_path'] = 'dokumentasi-halaqah/' . $namaFoto;
+        $validated['foto_path'] = $request->file('foto')->store('dokumentasi-halaqah', 'public');
         DokumentasiHalaqah::create($validated);
 
         return redirect()->route('admin.dokumentasi-halaqah.index')->with('success', 'Dokumentasi Halaqah berhasil ditambahkan.');
@@ -82,11 +79,8 @@ class DokumentasiHalaqahController extends Controller
         ]);
 
         if ($request->hasFile('foto')) {
-            $foto = $request->file('foto');
-            $namaFoto = time() . '_' . $foto->getClientOriginalName();
-            Storage::disk('public')->putFileAs('dokumentasi-halaqah', $foto, $namaFoto);
             Storage::disk('public')->delete($dokumentasi_halaqah->foto_path);
-            $validated['foto_path'] = 'dokumentasi-halaqah/' . $namaFoto;
+            $validated['foto_path'] = $request->file('foto')->store('dokumentasi-halaqah', 'public');
         }
 
         $dokumentasi_halaqah->update($validated);

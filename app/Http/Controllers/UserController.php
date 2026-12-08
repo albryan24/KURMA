@@ -14,8 +14,11 @@ use App\Models\Rombel;
 use App\Models\Ustadz;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 
 class UserController extends Controller
 {
@@ -39,7 +42,7 @@ class UserController extends Controller
             'name' => ['required', 'string', 'min:3', 'max:255'],
             'jenis_kelamin' => ['required', 'in:Laki-laki,Perempuan'],
             'email' => ['required', 'email', 'ends_with:@smkwikrama.sch.id', 'unique:users,email'],
-            'password' => ['required', 'min:8', 'confirmed'],
+            'password' => ['required', 'min:8', 'max:12', 'confirmed'],
         ], [
             'name.required' => 'Nama lengkap wajib diisi.',
             'name.min' => 'Nama minimal 3 karakter.',
@@ -50,6 +53,7 @@ class UserController extends Controller
             'email.unique' => 'Email ini sudah terdaftar dalam sistem.',
             'password.required' => 'Password wajib diisi.',
             'password.min' => 'Password minimal 8 karakter.',
+            'password.max' => 'Password maksimal 12 karakter.',
             'password.confirmed' => 'Konfirmasi password tidak cocok.',
         ]);
 
@@ -77,7 +81,11 @@ class UserController extends Controller
         ]);
 
         // Cek login via email atau via NIS
-        $loginType = filter_var($credentials['email'], FILTER_VALIDATE_EMAIL) ? 'email' : 'nis';
+        if (filter_var($credentials['email'], FILTER_VALIDATE_EMAIL)) {
+            $loginType = 'email';
+        } else {
+            $loginType = 'nis';
+        }
         $authAttempt = [
             $loginType => $credentials['email'],
             'password' => $credentials['password'],
@@ -107,12 +115,12 @@ class UserController extends Controller
         return redirect()->route('login')->with('success', 'Anda telah berhasil keluar.');
     }
 
-    // Menampilkan halaman Beranda Siswa (Tahap 3 - Publik & Santri)
+    // Menampilkan beranda untuk pengguna.
     public function home()
     {
         $user = Auth::user();
 
-        // 1. Data 4 Kartu Statistik
+        // Mengambil data untuk ringkasan beranda.
         $totalAnggota = User::where('role', '!=', 'admin')->count();
         $kajianBulanIni = Jadwal::whereMonth('tanggal', date('m'))->whereYear('tanggal', date('Y'))->count();
 
@@ -120,18 +128,29 @@ class UserController extends Controller
         if ($user) {
             $totalAbsensiUser = Absensi::where('user_id', $user->id)->count();
             $totalHadirUser = Absensi::where('user_id', $user->id)->where('status', 'hadir')->count();
-            $kehadiranPersen = $totalAbsensiUser > 0 ? round(($totalHadirUser / $totalAbsensiUser) * 100) : null;
+            if ($totalAbsensiUser > 0) {
+                $kehadiranPersen = round(($totalHadirUser / $totalAbsensiUser) * 100);
+            } else {
+                $kehadiranPersen = null;
+            }
 
             // Pesanan makanan untuk rombel santri
             $pesananTerakhir = PesananMakan::where('rombel_id', $user->rombel_id)->latest()->first();
-            $pesananMakanan = $pesananTerakhir ? $pesananTerakhir->jumlah : 0;
+            if ($pesananTerakhir) {
+                $pesananMakanan = $pesananTerakhir->jumlah;
+            } else {
+                $pesananMakanan = 0;
+            }
         } else {
             // Nilai default untuk tamu / pengunjung umum yang belum login
             $kehadiranPersen = null;
-            $pesananMakanan = PesananMakan::sum('jumlah');
+            $pesananMakanan = 0;
+            foreach (PesananMakan::all() as $pesananItem) {
+                $pesananMakanan += $pesananItem->jumlah;
+            }
         }
 
-        // 2. Data Kajian Terdekat (akan datang)
+        // Mengambil jadwal yang akan datang.
         $kajianTerdekat = Jadwal::with('ustadz')
             ->where('status', 'akan_datang')
             ->where(function ($query) {
@@ -145,10 +164,10 @@ class UserController extends Controller
             ->orderBy('waktu_mulai', 'asc')
             ->first();
 
-        // 3. Tabel Jadwal Pengajian Terbaru (5 jadwal)
+        // Mengambil lima jadwal terbaru.
         $jadwals = Jadwal::with('ustadz')->orderBy('tanggal', 'desc')->limit(5)->get();
 
-        // 4. Data Pengumuman Terbaru (3 pengumuman)
+        // Mengambil pengumuman terbaru.
         $pengumumans = Pengumuman::orderBy('tanggal', 'desc')->limit(3)->get();
 
         // Dokumentasi terbaru yang dikelola admin untuk galeri Beranda
@@ -174,7 +193,7 @@ class UserController extends Controller
         return view('pengumuman.index', compact('pengumumans'));
     }
 
-    // Menampilkan halaman Jadwal Pengajian untuk Santri (Tahap 4)
+    // Menampilkan daftar jadwal pengajian.
     public function jadwal(Request $request)
     {
         $search = $request->input('search');
@@ -236,7 +255,7 @@ class UserController extends Controller
         return view('jadwal.index', compact('jadwals', 'kajianTerdekat', 'pembagianRuangans', 'search', 'status'));
     }
 
-    // Menampilkan halaman Profil Saya (Tahap 9 - Sesuai Figma MacBook Pro 16 - Profil Saya)
+    // Menampilkan profil pengguna yang sedang login.
     public function profile()
     {
         $user = Auth::user();
@@ -245,11 +264,22 @@ class UserController extends Controller
         $selectedTingkat = old('tingkat');
 
         if ($user->rombel && preg_match('/^(.+?)\s+(X|XI|XII)-(\d+)$/', $user->rombel->nama, $match)) {
-            $selectedJurusan ??= $match[1] . ' ' . $match[3];
-            $selectedTingkat ??= $match[2];
+            if (! $selectedJurusan) {
+                $selectedJurusan = $match[1] . ' ' . $match[3];
+            }
+            if (! $selectedTingkat) {
+                $selectedTingkat = $match[2];
+            }
         } elseif ($user->rombel && preg_match('/^(.+?)\s+(\d+)$/', $user->rombel->nama, $match)) {
-            $selectedJurusan ??= $match[1] . ' ' . $match[2];
-            $selectedTingkat ??= ['10' => 'X', '11' => 'XI', '12' => 'XII'][$user->kelas] ?? null;
+            if (! $selectedJurusan) {
+                $selectedJurusan = $match[1] . ' ' . $match[2];
+            }
+            if (! $selectedTingkat) {
+                $mapTingkat = ['10' => 'X', '11' => 'XI', '12' => 'XII'];
+                if (isset($mapTingkat[$user->kelas])) {
+                    $selectedTingkat = $mapTingkat[$user->kelas];
+                }
+            }
         }
 
         return view('profile.index', compact('user', 'jurusanRombel', 'selectedJurusan', 'selectedTingkat'));
@@ -267,25 +297,10 @@ class UserController extends Controller
         ]);
 
         $user = Auth::user();
-        $destDir = public_path('uploads/photos');
-        if (!file_exists($destDir)) {
-            mkdir($destDir, 0777, true);
-        }
-
-        // Hapus foto lama jika tersimpan di uploads/photos
-        if ($user->foto && str_starts_with($user->foto, 'uploads/photos/')) {
-            $oldFile = public_path($user->foto);
-            if (file_exists($oldFile)) {
-                @unlink($oldFile);
-            }
-        }
-
-        $file = $request->file('foto');
-        $fileName = 'avatar_' . $user->id . '_' . time() . '.' . $file->getClientOriginalExtension();
-        $file->move($destDir, $fileName);
-
-        $user->foto = 'uploads/photos/' . $fileName;
+        $fotoLama = $user->foto;
+        $user->foto = $this->simpanFotoProfil($user, $request->file('foto'));
         $user->save();
+        $this->hapusFotoProfilLama($fotoLama);
 
         return response()->json([
             'success' => true,
@@ -294,50 +309,49 @@ class UserController extends Controller
         ]);
     }
 
-    // Memperbarui profil santri / admin (Tahap 9)
+    // Memperbarui profil pengguna.
     public function updateProfile(Request $request)
     {
         $user = Auth::user();
+
+        $aturanWajib = 'required';
+        if ($user->role === 'admin') {
+            $aturanWajib = 'nullable';
+        }
 
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'unique:users,email,' . $user->id],
             'nis' => ['nullable', 'string', 'max:8', 'unique:users,nis,' . $user->id],
             'kelas' => ['nullable', 'string', 'max:50'],
-            'jurusan' => [$user->role === 'admin' ? 'nullable' : 'required', 'in:' . implode(',', Rombel::JURUSAN_OPTIONS)],
-            'tingkat' => [$user->role === 'admin' ? 'nullable' : 'required', 'in:X,XI,XII'],
-            'password' => ['nullable', 'min:8', 'confirmed'],
+            'jurusan' => [$aturanWajib, 'in:' . implode(',', Rombel::JURUSAN_OPTIONS)],
+            'tingkat' => [$aturanWajib, 'in:X,XI,XII'],
+            'password' => ['nullable', 'min:8', 'max:12', 'confirmed'],
             'foto' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
         ], [
             'name.required' => 'Nama lengkap wajib diisi.',
             'email.required' => 'Email wajib diisi.',
             'email.unique' => 'Email sudah digunakan oleh akun lain.',
             'password.min' => 'Password baru minimal 8 karakter.',
+            'password.max' => 'Password baru maksimal 12 karakter.',
             'password.confirmed' => 'Konfirmasi password baru tidak cocok.',
             'foto.image' => 'File foto profil harus berupa gambar.',
             'foto.max' => 'Ukuran foto maksimal 5MB.',
         ]);
 
+        $fotoLama = null;
         if ($request->hasFile('foto')) {
-            $destDir = public_path('uploads/photos');
-            if (!file_exists($destDir)) {
-                mkdir($destDir, 0777, true);
-            }
-            if ($user->foto && str_starts_with($user->foto, 'uploads/photos/')) {
-                $oldPath = public_path($user->foto);
-                if (file_exists($oldPath)) {
-                    @unlink($oldPath);
-                }
-            }
-            $file = $request->file('foto');
-            $fileName = 'avatar_' . $user->id . '_' . time() . '.' . $file->getClientOriginalExtension();
-            $file->move($destDir, $fileName);
-            $user->foto = 'uploads/photos/' . $fileName;
+            $fotoLama = $user->foto;
+            $user->foto = $this->simpanFotoProfil($user, $request->file('foto'));
         }
 
         $user->name = $validated['name'];
         $user->email = $validated['email'];
-        $user->nis = filled($validated['nis'] ?? null) ? trim($validated['nis']) : null;
+        if (isset($validated['nis']) && trim($validated['nis']) !== '') {
+            $user->nis = trim($validated['nis']);
+        } else {
+            $user->nis = null;
+        }
         if ($request->filled('kelas')) $user->kelas = $validated['kelas'];
         if ($user->role !== 'admin' && !empty($validated['jurusan'])) {
             preg_match('/^(.+?)\s+(\d+)$/', $validated['jurusan'], $jurusanMatch);
@@ -352,6 +366,7 @@ class UserController extends Controller
         }
 
         $user->save();
+        $this->hapusFotoProfilLama($fotoLama);
 
         if ($request->ajax() || $request->wantsJson()) {
             return response()->json([
@@ -364,36 +379,67 @@ class UserController extends Controller
         return redirect()->back()->with('success', 'Profil dan informasi akun Anda berhasil diperbarui!');
     }
 
-    // Menampilkan Dashboard Utama Administrator (Tahap 3 - Lengkap)
+    // Simpan foto di storage public agar mengikuti pola upload Laravel.
+    private function simpanFotoProfil(User $user, UploadedFile $foto): string
+    {
+        $namaFoto = 'avatar_' . $user->id . '_' . time() . '.' . $foto->getClientOriginalExtension();
+        Storage::disk('public')->putFileAs('uploads/photos', $foto, $namaFoto);
+
+        return 'storage/uploads/photos/' . $namaFoto;
+    }
+
+    // Hapus foto lama dari lokasi lama maupun storage public.
+    private function hapusFotoProfilLama(?string $foto): void
+    {
+        if (!$foto) {
+            return;
+        }
+
+        if (str_starts_with($foto, 'storage/')) {
+            Storage::disk('public')->delete(substr($foto, 8));
+        } elseif (str_starts_with($foto, 'uploads/photos/')) {
+            File::delete(public_path($foto));
+        }
+    }
+
+    // Menampilkan dashboard admin.
     public function adminDashboard()
     {
         $user = Auth::user();
 
-        // 1. Statistik Ringkas Eksekutif
+        // Mengambil jumlah data untuk ringkasan dashboard.
         $totalSantri = User::where('role', '!=', 'admin')->count();
         $kajianBulanIni = Jadwal::whereMonth('tanggal', date('m'))->whereYear('tanggal', date('Y'))->count();
-        $totalPesananPorsi = PesananMakan::sum('jumlah');
+        $totalPesananPorsi = 0;
+        foreach (PesananMakan::all() as $pesananItem) {
+            $totalPesananPorsi += $pesananItem->jumlah;
+        }
         $pertanyaanBelumDijawab = Pertanyaan::whereDoesntHave('jawabans')->count();
         $totalNotulensi = Notulensi::count();
 
-        // 2. Sesi Kajian Terdekat / Berlangsung
+        // Mengambil jadwal terdekat.
         $kajianAktif = Jadwal::with('ustadz')
             ->where('status', 'akan_datang')
             ->orderBy('tanggal', 'asc')
-            ->first() ?? Jadwal::with('ustadz')->latest('tanggal')->first();
+            ->first();
+        if (! $kajianAktif) {
+            $kajianAktif = Jadwal::with('ustadz')->latest('tanggal')->first();
+        }
 
         // Statistik Presensi Sesi Tersebut
         $totalAbsenHadir = 0;
         $persenAbsen = 0;
         if ($kajianAktif) {
             $totalAbsenHadir = Absensi::where('jadwal_id', $kajianAktif->id)->where('status', 'hadir')->count();
-            $persenAbsen = $totalSantri > 0 ? round(($totalAbsenHadir / $totalSantri) * 100) : 0;
+            if ($totalSantri > 0) {
+                $persenAbsen = round(($totalAbsenHadir / $totalSantri) * 100);
+            }
         }
 
-        // 3. 5 Jadwal Pengajian Terbaru
+        // Mengambil lima jadwal terbaru.
         $jadwals = Jadwal::with('ustadz')->orderBy('tanggal', 'desc')->limit(5)->get();
 
-        // 4. Pertanyaan Santri Terbaru yang Menunggu Jawaban
+        // Mengambil pertanyaan yang belum dijawab.
         $pertanyaanTerbaru = Pertanyaan::with(['user.rombel'])
             ->whereDoesntHave('jawabans')
             ->latest()

@@ -78,7 +78,7 @@
                             </option>
                         @endforeach
                     </select>
-                    <button type="submit" class="btn btn-kurma-primary btn-sm text-nowrap" @disabled($periodes->isEmpty())>
+                    <button type="submit" class="btn btn-kurma-primary btn-sm text-nowrap" {{ $periodes->isEmpty() ? 'disabled' : '' }}>
                         <i class="fa-solid fa-file-excel me-1"></i> Export Excel
                     </button>
                 </form>
@@ -92,6 +92,7 @@
                                 <th style="width: 40px;">No</th>
                                 <th>Perwakilan</th>
                                 <th>Rombel</th>
+                                <th>Makanan</th>
                                 <th>Porsi</th>
                                 <th>Catatan</th>
                                 <th>Waktu Masuk</th>
@@ -124,6 +125,7 @@
                 { data: 'DT_RowIndex', name: 'DT_RowIndex', orderable: false, searchable: false },
                 { data: 'pemesan', name: 'user.name' },
                 { data: 'rombel_nama', name: 'rombel.nama' },
+                { data: 'nama_makanan', name: 'nama_makanan' },
                 { data: 'jumlah', name: 'jumlah' },
                 { data: 'catatan', name: 'catatan' },
                 { data: 'created_at', name: 'created_at' },

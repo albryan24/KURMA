@@ -61,6 +61,33 @@
     </div>
 </div>
 
+<div class="kurma-card mb-4">
+    <div class="card-header d-flex align-items-center justify-content-between">
+        <div>
+            <h6 class="kurma-section-title mb-1">Kehadiran Sesi Kajian</h6>
+            <div class="kurma-subtitle">
+                {{ $kajianAktif ? $kajianAktif->tema : 'Belum ada sesi kajian' }}
+            </div>
+        </div>
+        @if($kajianAktif)
+            <a href="{{ route('admin.absensis.index', ['jadwal_id' => $kajianAktif->id]) }}" class="small fw-semibold text-decoration-none">Lihat Presensi</a>
+        @endif
+    </div>
+    <div class="card-body d-flex flex-wrap align-items-center gap-4">
+        <div style="width: 190px; height: 190px;">
+            <canvas id="attendanceChart" aria-label="Grafik kehadiran sesi kajian" role="img"></canvas>
+        </div>
+        <div>
+            <div class="fw-semibold text-dark">{{ number_format($totalAbsenHadir, 0, ',', '.') }} hadir</div>
+            <div class="kurma-subtitle">dari {{ number_format($totalSantri, 0, ',', '.') }} murid terdaftar</div>
+            <div class="mt-2 text-success fw-semibold">{{ $persenAbsen }}% kehadiran</div>
+            @if (!$kajianAktif)
+                <div class="kurma-subtitle mt-2">Grafik akan terisi setelah ada jadwal kajian.</div>
+            @endif
+        </div>
+    </div>
+</div>
+
 <!-- ================= SESI KAJIAN TERDEKAT & JADWAL TERKINI ================= -->
 <div class="row g-3">
     <div class="col-lg-5">
@@ -133,3 +160,26 @@
     </div>
 </div>
 @endsection
+
+@push('scripts')
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script>
+    new Chart(document.getElementById('attendanceChart'), {
+        type: 'doughnut',
+        data: {
+            labels: ['Hadir', 'Belum hadir'],
+            datasets: [{
+                data: @json([(int) $totalAbsenHadir, max(0, (int) $totalSantri - (int) $totalAbsenHadir)]),
+                backgroundColor: ['#16834a', '#e5e7eb'],
+                borderWidth: 0,
+            }],
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: '68%',
+            plugins: { legend: { position: 'bottom' } },
+        },
+    });
+</script>
+@endpush

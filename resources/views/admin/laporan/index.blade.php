@@ -88,7 +88,7 @@
         <label class="form-label small fw-semibold text-dark mb-1">Sesi Pengajian</label>
         <select name="jadwal_id" class="form-select form-select-sm" onchange="this.form.submit()">
             @forelse($jadwals as $item)
-                <option value="{{ $item->id }}" @selected($jadwal && $jadwal->id === $item->id)>
+                <option value="{{ $item->id }}" {{ $jadwal && $jadwal->id === $item->id ? 'selected' : '' }}>
                     {{ \Carbon\Carbon::parse($item->tanggal)->translatedFormat('d M Y') }} — {{ \Str::limit($item->tema, 40) }}
                 </option>
             @empty
@@ -102,7 +102,7 @@
         <select name="rombel_id" class="form-select form-select-sm" onchange="this.form.submit()">
             <option value="">Semua Rombel</option>
             @foreach($rombels as $rombel)
-                <option value="{{ $rombel->id }}" @selected((string) request('rombel_id') === (string) $rombel->id)>
+                <option value="{{ $rombel->id }}" {{ request('rombel_id') == $rombel->id ? 'selected' : '' }}>
                     {{ $rombel->nama }}
                 </option>
             @endforeach
@@ -165,7 +165,7 @@
             <tbody>
                 @forelse($students as $index => $student)
                     @php
-                        $absen = $absensis->get($student->id);
+                        $absen = $absensis->firstWhere('user_id', $student->id);
                         $status = $absen->status ?? 'belum';
                     @endphp
                     <tr>

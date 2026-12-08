@@ -22,14 +22,14 @@ class PesananMakanExport implements FromQuery, ShouldAutoSize, WithHeadings, Wit
     public function query(): Builder
     {
         return PesananMakan::query()
-            ->with(['user', 'rombel'])
+            ->with(['user', 'rombel', 'periodeMakan'])
             ->where('periode_makan_id', $this->periodeMakanId)
             ->orderBy('id');
     }
 
     public function headings(): array
     {
-        return ['No', 'Perwakilan', 'Rombel', 'Jumlah Porsi', 'Catatan', 'Tanggal Pesan'];
+        return ['No', 'Perwakilan', 'Rombel', 'Nama Makanan', 'Jumlah Porsi', 'Catatan', 'Tanggal Pesan'];
     }
 
     public function map(mixed $pesanan): array
@@ -40,6 +40,7 @@ class PesananMakanExport implements FromQuery, ShouldAutoSize, WithHeadings, Wit
             $this->no,
             $pesanan->nama_perwakilan ?: ($pesanan->user?->name ?? '-'),
             $pesanan->rombel?->nama ?? '-',
+            $pesanan->nama_makanan ?: ($pesanan->periodeMakan?->menu_makanan ?? '-'),
             $pesanan->jumlah,
             $pesanan->catatan ?? '-',
             $pesanan->created_at?->format('d-m-Y H:i'),

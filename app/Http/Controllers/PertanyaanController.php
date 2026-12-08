@@ -155,7 +155,11 @@ class PertanyaanController extends Controller
                     if ($row->is_anonim) {
                         return '<span class="text-muted fst-italic"><i class="fa-solid fa-user-secret me-1"></i>Anonim</span>';
                     }
-                    return e($row->user ? $row->user->name : '-');
+                    if ($row->user) {
+                        return e($row->user->name);
+                    }
+
+                    return '-';
                 })
                 ->editColumn('isi', function ($row) {
                     return '<span title="' . e($row->isi) . '">' . e(\Str::limit($row->isi, 70)) . '</span>';
@@ -173,14 +177,24 @@ class PertanyaanController extends Controller
                     return \Carbon\Carbon::parse($row->created_at)->timezone('Asia/Jakarta')->translatedFormat('d M Y, H:i') . ' WIB';
                 })
                 ->addColumn('action', function ($row) {
+                    $jawabanTeks = '';
+                    if ($row->jawabans->first()) {
+                        $jawabanTeks = $row->jawabans->first()->isi;
+                    }
+
+                    $labelTombol = 'Jawab';
+                    if ($row->status === 'dijawab') {
+                        $labelTombol = 'Lihat';
+                    }
+
                     $btnJawab = '<button type="button" class="btn btn-kurma-primary btn-sm me-1 btn-jawab"
                         data-id="' . $row->id . '"
                         data-isi="' . e($row->isi) . '"
                         data-kategori="' . e($row->kategori) . '"
                         data-status="' . $row->status . '"
-                        data-jawaban="' . e($row->jawabans->first()?->isi ?? '') . '"
+                        data-jawaban="' . e($jawabanTeks) . '"
                         title="Jawab / Lihat Jawaban">
-                        ' . ($row->status === 'dijawab' ? 'Lihat' : 'Jawab') . '
+                        ' . $labelTombol . '
                     </button>';
 
                     $btnDelete = '<form action="' . route('admin.pertanyaans.destroy', $row->id) . '" method="POST" style="display:inline-block">
