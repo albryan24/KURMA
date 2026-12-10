@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Exports\AbsensiExport;
 use App\Models\Absensi;
 use App\Models\AbsensiPendamping;
 use App\Models\Guru;
@@ -9,6 +10,7 @@ use App\Models\Jadwal;
 use App\Models\Rombel;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Maatwebsite\Excel\Facades\Excel;
 
 class AbsensiController extends Controller
 {
@@ -147,15 +149,19 @@ class AbsensiController extends Controller
             ]
         );
 
+        // kirim respons JSON untuk update baris absensi & statistik tanpa reload
         if ($request->ajax()) {
+            // hitung ulang statistik kehadiran jadwal ini
             $rekap = Absensi::where('jadwal_id', $validated['jadwal_id'])->get(['status']);
             $lainnya = $rekap->whereIn('status', ['izin', 'sakit', 'alfa'])->count();
 
+            // format jam hadir
             $waktu = null;
             if ($absensi->waktu) {
                 $waktu = date('H:i', strtotime($absensi->waktu));
             }
 
+            // kirim data status terbaru & total statistik
             return response()->json([
                 'success' => true,
                 'status' => $absensi->status,
@@ -189,7 +195,7 @@ class AbsensiController extends Controller
         $guruIds = [];
         foreach ($daftarPendamping as $nama) {
             $nama = trim($nama);
-            if ($nama !== '') {
+            if ($nama != '') {
                 $guru = Guru::firstOrCreate(['nama' => $nama]);
                 if (! in_array($guru->id, $guruIds, true)) {
                     $guruIds[] = $guru->id;
@@ -222,7 +228,7 @@ class AbsensiController extends Controller
             }
 
             $waktu = null;
-            if ($status === 'hadir') {
+            if ($status == 'hadir') {
                 $waktu = now('Asia/Jakarta')->format('H:i:s');
             }
 
@@ -245,10 +251,13 @@ class AbsensiController extends Controller
         $jadwalId = $absensi->jadwal_id;
         $absensi->delete();
 
+        // kirim respons JSON untuk reset absensi & update statistik tanpa reload
         if ($request->ajax()) {
+            // hitung ulang statistik kehadiran setelah direset
             $rekap = Absensi::where('jadwal_id', $jadwalId)->get(['status']);
             $lainnya = $rekap->whereIn('status', ['izin', 'sakit', 'alfa'])->count();
 
+            // kirim hasil reset & total statistik terbaru
             return response()->json([
                 'success' => true,
                 'message' => 'Status kehadiran berhasil direset.',
@@ -258,6 +267,122 @@ class AbsensiController extends Controller
             ]);
         }
 
+        // kembali dengan pesan sukses jika bukan AJAX
         return redirect()->back()->with('success', 'Data absensi santri berhasil direset.');
+    }
+
+    // export data absensi santri ke Excel
+    public function exportExcel(Request $request)
+    {
+        // ambil jadwal terdekat atau jadwal terakhir
+        $jadwal = Jadwal::where('tanggal', '>=', now()->toDateString())
+            ->orderBy('tanggal')
+            ->orderBy('waktu_mulai')
+            ->first();
+        if (! $jadwal) {
+            $jadwal = Jadwal::latest('tanggal')->first();
+        }
+
+        // query daftar santri sesuai filter
+        $studentsQuery = User::where('role', '!=', 'admin')
+            ->select('id', 'name', 'nis', 'rombel_id', 'kelas', 'jenis_kelamin')
+            ->with('rombel:id,nama')
+            ->orderBy('rombel_id')
+            ->orderBy('name');
+
+        if ($request->filled('search')) {
+            $search = $request->search;
+            $studentsQuery->where(function ($q) use ($search) {
+                $q->where('name', 'like', "%{$search}%")
+                    ->orWhere('nis', 'like', "%{$search}%");
+            });
+        }
+
+        if ($request->filled('kelas')) {
+            $studentsQuery->where('kelas', $request->kelas);
+        }
+
+        if ($request->filled('jenis_kelamin')) {
+            $studentsQuery->where('jenis_kelamin', $request->jenis_kelamin);
+        }
+
+        if ($request->filled('rombel')) {
+            $rombelId = Rombel::where('nama', $request->rombel)->value('id');
+            if ($rombelId) {
+                $studentsQuery->where('rombel_id', $rombelId);
+            }
+        }
+
+        $students = $studentsQuery->get();
+
+        // ambil data absensi jadwal aktif
+        $absensis = collect();
+        if ($jadwal) {
+            $absensis = Absensi::where('jadwal_id', $jadwal->id)->get();
+        }
+
+        $labels = [
+            'hadir' => 'Hadir',
+            'izin' => 'Izin',
+            'sakit' => 'Sakit',
+            'alfa' => 'Alfa',
+            'belum' => 'Belum Diabsen',
+        ];
+
+        $rows = [];
+        foreach ($students as $student) {
+            $absen = $absensis->firstWhere('user_id', $student->id);
+            $status = 'belum';
+            if ($absen && $absen->status) {
+                $status = $absen->status;
+            }
+
+            $statusLabel = 'Belum Diabsen';
+            if (isset($labels[$status])) {
+                $statusLabel = $labels[$status];
+            }
+
+            $waktu = '-';
+            if ($absen && $absen->waktu) {
+                $waktu = date('H:i', strtotime($absen->waktu)) . ' WIB';
+            }
+
+            $nis = '-';
+            if ($student->nis) {
+                $nis = $student->nis;
+            }
+
+            $kelas = '-';
+            if ($student->kelas) {
+                $kelas = $student->kelas;
+            }
+
+            $rombelNama = '-';
+            if ($student->rombel) {
+                $rombelNama = $student->rombel->nama;
+            }
+
+            $jk = '-';
+            if ($student->jenis_kelamin) {
+                $jk = $student->jenis_kelamin;
+            }
+
+            $rows[] = [
+                'nis' => $nis,
+                'nama' => $student->name,
+                'kelas' => $kelas,
+                'rombel' => $rombelNama,
+                'jenis_kelamin' => $jk,
+                'status' => $statusLabel,
+                'waktu' => $waktu,
+            ];
+        }
+
+        $tanggalFile = date('Y-m-d');
+        if ($jadwal) {
+            $tanggalFile = $jadwal->tanggal;
+        }
+
+        return Excel::download(new AbsensiExport($rows), 'absensi-pengajian-' . $tanggalFile . '.xlsx');
     }
 }

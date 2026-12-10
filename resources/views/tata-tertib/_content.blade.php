@@ -50,7 +50,7 @@
         <h2 class="h5 fw-bold mb-1"><i class="fa-regular fa-clock me-2" style="color:#286044;"></i>B. Susunan Acara Kegiatan Pengajian Malam</h2>
         <p class="text-muted small mb-3">Waktu dan petunjuk pelaksanaan kegiatan.</p>
         <div class="table-responsive">
-            <table class="table table-bordered acara-table mb-0">
+            <table class="table table-bordered acara-table mb-0" id="table-tata-tertib-acara">
                 <thead>
                     <tr><th>No.</th><th>Waktu</th><th>Kegiatan</th><th>Tempat</th><th>Pelaksana</th><th>Keterangan</th></tr>
                 </thead>
@@ -68,3 +68,20 @@
         </div>
     </div>
 </section>
+
+@push('scripts')
+<script>
+    $(document).ready(function() {
+        if ($.fn.DataTable) {
+            $('#table-tata-tertib-acara').DataTable({
+                paging: false,
+                info: false,
+                searching: false,
+                language: {
+                    emptyTable: 'Belum ada susunan acara.'
+                }
+            });
+        }
+    });
+</script>
+@endpush

@@ -2,27 +2,35 @@
 
 namespace App\Http\Controllers;
 
+use App\Exports\JadwalExport;
 use App\Models\Guru;
 use App\Models\Jadwal;
 use App\Models\PembagianRuangan;
 use App\Models\Ustadz;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Maatwebsite\Excel\Facades\Excel;
 use Yajra\DataTables\Facades\DataTables;
 
 class JadwalController extends Controller
 {
+    // halaman daftar jadwal & pembagian ruangan untuk admin
     public function index(Request $request)
     {
+        // kirim data tabel jadwal via AJAX (DataTables)
         if ($request->ajax()) {
             return DataTables::of(Jadwal::with('ustadz')->select('jadwals.*'))
+                // nomor urut otomatis
                 ->addIndexColumn()
+                // tanggal jadwal
                 ->editColumn('tanggal', function ($row) {
                     return Carbon::parse($row->tanggal)->translatedFormat('d M Y');
                 })
+                // jam mulai
                 ->addColumn('waktu', function ($row) {
                     return date('H:i', strtotime($row->waktu_mulai)) . ' - ' . date('H:i', strtotime($row->waktu_selesai)) . ' WIB';
                 })
+                
                 ->addColumn('ustadz_nama', function ($row) {
                     if ($row->ustadz) {
                         return $row->ustadz->nama;
@@ -30,13 +38,15 @@ class JadwalController extends Controller
 
                     return '-';
                 })
+                // kolom badge status jadwal
                 ->editColumn('status', function ($row) {
-                    if ($row->status === 'akan_datang') {
+                    if ($row->status == 'akan_datang') {
                         return '<span class="kurma-badge kurma-badge-success">Akan Datang</span>';
                     }
 
                     return '<span class="kurma-badge">Selesai</span>';
                 })
+                // kolom tombol detail, edit & hapus
                 ->addColumn('action', function ($row) {
                     $ustadz = '-';
                     if ($row->ustadz) {
@@ -45,7 +55,7 @@ class JadwalController extends Controller
                     $tanggal = Carbon::parse($row->tanggal)->translatedFormat('l, d F Y');
                     $waktu = date('H:i', strtotime($row->waktu_mulai)) . ' - ' . date('H:i', strtotime($row->waktu_selesai)) . ' WIB';
                     $status = 'Selesai';
-                    if ($row->status === 'akan_datang') {
+                    if ($row->status == 'akan_datang') {
                         $status = 'Akan Datang';
                     }
 
@@ -73,22 +83,28 @@ class JadwalController extends Controller
 
                     return $detail . $edit . $hapus;
                 })
+                // render kolom HTML agar badge dan tombol tidak tampil sebagai teks biasa
                 ->rawColumns(['status', 'action'])
+                // kirim data DataTables dalam format JSON
                 ->make(true);
         }
 
+        // ambil jadwal terdekat untuk form pengaturan (kalau tidak ada, ambil jadwal terakhir)
         $jadwalAktif = Jadwal::with('ustadz')->where('tanggal', '>=', now()->toDateString())->orderBy('tanggal')->first();
         if (! $jadwalAktif) {
             $jadwalAktif = Jadwal::with('ustadz')->latest('tanggal')->first();
         }
+        // ambil semua daftar jadwal, guru, ustadz, dan pembagian ruangan
         $jadwals = Jadwal::orderBy('tanggal', 'desc')->get();
         $gurus = Guru::orderBy('nama')->get();
         $ustadzs = Ustadz::orderBy('nama')->get();
         $pembagianRuangans = PembagianRuangan::with('jadwal')->orderBy('nama_ruang')->get();
 
+        // tampilkan halaman kelola jadwal & pembagian ruangan
         return view('admin.jadwals.index', compact('jadwalAktif', 'jadwals', 'gurus', 'ustadzs', 'pembagianRuangans'));
     }
 
+    // simpan pengaturan peserta dan guru pendamping sesi
     public function updatePengaturan(Request $request)
     {
         $validated = $request->validate([
@@ -107,6 +123,7 @@ class JadwalController extends Controller
             'penanggung_jawab' => $validated['penanggung_jawab'],
         ]);
 
+        //ngecek ada guru pendamping apa engga
         $pendamping = [];
         if (isset($validated['pendamping'])) {
             $pendamping = $validated['pendamping'];
@@ -116,6 +133,7 @@ class JadwalController extends Controller
         return back()->with('success', 'Pengaturan peserta dan pendamping berhasil disimpan.');
     }
 
+    // tambah pembagian ruangan baru
     public function storePembagianRuangan(Request $request)
     {
         PembagianRuangan::create($this->validateRuangan($request));
@@ -123,6 +141,7 @@ class JadwalController extends Controller
         return back()->with('success', 'Pembagian ruangan berhasil ditambahkan.');
     }
 
+    // perbarui data pembagian ruangan
     public function updatePembagianRuangan(Request $request, $id)
     {
         PembagianRuangan::findOrFail($id)->update($this->validateRuangan($request));
@@ -130,6 +149,7 @@ class JadwalController extends Controller
         return back()->with('success', 'Pembagian ruangan berhasil diperbarui.');
     }
 
+    // hapus data pembagian ruangan
     public function destroyPembagianRuangan($id)
     {
         PembagianRuangan::findOrFail($id)->delete();
@@ -137,6 +157,7 @@ class JadwalController extends Controller
         return back()->with('success', 'Pembagian ruangan berhasil dihapus.');
     }
 
+    // form tambah jadwal pengajian
     public function create()
     {
         $ustadzs = Ustadz::orderBy('nama')->get();
@@ -145,6 +166,7 @@ class JadwalController extends Controller
         return view('admin.jadwals.create', compact('ustadzs', 'gurus'));
     }
 
+    // tambah guru pendamping baru via AJAX
     public function storeGuru(Request $request)
     {
         $validated = $request->validate(
@@ -162,6 +184,7 @@ class JadwalController extends Controller
         return response()->json(['id' => $guru->id, 'nama' => $guru->nama], $statusCode);
     }
 
+    // simpan jadwal pengajian baru
     public function store(Request $request)
     {
         $validated = $this->validateJadwal($request);
@@ -177,6 +200,7 @@ class JadwalController extends Controller
         return redirect()->route('admin.jadwals.index')->with('success', 'Jadwal pengajian berhasil ditambahkan!');
     }
 
+    // form edit jadwal pengajian
     public function edit($id)
     {
         $jadwal = Jadwal::findOrFail($id);
@@ -186,6 +210,7 @@ class JadwalController extends Controller
         return view('admin.jadwals.edit', compact('jadwal', 'ustadzs', 'gurus'));
     }
 
+    // simpan perubahan jadwal pengajian
     public function update(Request $request, $id)
     {
         $jadwal = Jadwal::findOrFail($id);
@@ -202,6 +227,7 @@ class JadwalController extends Controller
         return redirect()->route('admin.jadwals.index')->with('success', 'Jadwal pengajian berhasil diperbarui!');
     }
 
+    // hapus jadwal pengajian
     public function destroy($id)
     {
         Jadwal::findOrFail($id)->delete();
@@ -254,5 +280,11 @@ class JadwalController extends Controller
         }
 
         $jadwal->pendampingGurus()->sync($guruIds);
+    }
+
+    // export semua jadwal pengajian ke Excel
+    public function exportExcel()
+    {
+        return Excel::download(new JadwalExport(), 'jadwal-pengajian-kurma.xlsx');
     }
 }

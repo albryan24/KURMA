@@ -122,7 +122,7 @@
                 <a href="{{ route('admin.jadwals.index') }}" class="small fw-semibold text-decoration-none">Kelola Semua</a>
             </div>
             <div class="table-responsive">
-                <table class="table table-hover align-middle mb-0">
+                <table class="table table-hover align-middle mb-0" id="table-dashboard-jadwal">
                     <thead>
                         <tr>
                             <th>Tanggal</th>
@@ -148,11 +148,7 @@
                                     @endif
                                 </td>
                             </tr>
-                        @empty
-                            <tr>
-                                <td colspan="4" class="kurma-empty">Belum ada data jadwal kajian.</td>
-                            </tr>
-                        @endforelse
+                        @endforeach
                     </tbody>
                 </table>
             </div>
@@ -181,5 +177,17 @@
             plugins: { legend: { position: 'bottom' } },
         },
     });
+
+    if ($.fn.DataTable) {
+        $('#table-dashboard-jadwal').DataTable({
+            paging: false,
+            info: false,
+            language: {
+                search: 'Cari:',
+                zeroRecords: 'Jadwal tidak ditemukan.',
+                emptyTable: 'Belum ada data jadwal kajian.'
+            }
+        });
+    }
 </script>
 @endpush

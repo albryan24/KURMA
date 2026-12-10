@@ -68,7 +68,8 @@ Route::prefix('admin')
     ->group(function () {
         Route::get('/dashboard', [UserController::class, 'adminDashboard'])->name('dashboard');
 
-        // Kelola Jadwal Pengajian (CRUD DataTables)
+        // Kelola Jadwal Pengajian (CRUD DataTables & Export Excel)
+        Route::get('/jadwals/export/excel', [JadwalController::class, 'exportExcel'])->name('jadwals.export.excel');
         Route::post('/gurus', [JadwalController::class, 'storeGuru'])->name('gurus.store');
         Route::put('/jadwal-pengaturan', [JadwalController::class, 'updatePengaturan'])->name('jadwals.pengaturan');
         Route::post('/pembagian-ruangans', [JadwalController::class, 'storePembagianRuangan'])->name('pembagian-ruangans.store');
@@ -105,12 +106,14 @@ Route::prefix('admin')
 
         // Absensi Pengajian (Tahap 8)
         Route::get('/absensis', [AbsensiController::class, 'index'])->name('absensis.index');
+        Route::get('/absensis/export/excel', [AbsensiController::class, 'exportExcel'])->name('absensis.export.excel');
         Route::post('/absensis/manual', [AbsensiController::class, 'updateStatus'])->name('absensis.manual');
         Route::put('/absensis/{jadwal}/pendamping', [AbsensiController::class, 'updatePendamping'])->name('absensis.update-pendamping');
         Route::put('/absensis/{jadwal}/pendamping/kehadiran', [AbsensiController::class, 'updateKehadiranPendamping'])->name('absensis.update-kehadiran-pendamping');
         Route::delete('/absensis/{id}', [AbsensiController::class, 'destroy'])->name('absensis.destroy');
 
         // Manajemen Data Siswa (Tahap 9)
+        Route::get('/users/export/excel', [ManageUserController::class, 'exportExcel'])->name('users.export.excel');
         Route::get('/users/template/download', [ManageUserController::class, 'downloadTemplate'])->name('users.template');
         Route::post('/users/import', [ManageUserController::class, 'import'])->name('users.import');
         Route::resource('users', ManageUserController::class)->except(['create', 'edit']);

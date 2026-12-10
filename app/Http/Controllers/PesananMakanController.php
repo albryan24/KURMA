@@ -10,7 +10,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Carbon;
 use Maatwebsite\Excel\Facades\Excel;
-use SimpleSoftwareIO\QrCode\Facades\QrCode;
 use Yajra\DataTables\Facades\DataTables;
 
 class PesananMakanController extends Controller
@@ -37,7 +36,7 @@ class PesananMakanController extends Controller
         }
 
         $rombelTerpilih = null;
-        if ($selectedRombelNama && $rombelAkun === $selectedRombelNama) {
+        if ($selectedRombelNama && $rombelAkun == $selectedRombelNama) {
             $rombelTerpilih = $user->rombel;
         } elseif ($selectedRombelNama) {
             $rombelTerpilih = Rombel::where('nama', $selectedRombelNama)->first();
@@ -63,24 +62,9 @@ class PesananMakanController extends Controller
                 ->where('user_id', '!=', $user->id)
                 ->exists();
         }
-        $bisaEditPesanan = ! $adaPemesanLain || $user->role === 'admin';
+        $bisaEditPesanan = ! $adaPemesanLain || $user->role == 'admin';
 
-        // 3. Generate Live QR Code menggunakan package simple-qrcode
-        if ($pesananUser) {
-            $qrContent = "KURMA-KONSUMSI|ID:{$pesananUser->id}|ROMBEL:{$pesananUser->rombel->nama}|PORSI:{$pesananUser->jumlah}|VERIFIKASI-DKM";
-        } else {
-            $rombelLabel = 'UMUM';
-            if ($selectedRombelDisplay) {
-                $rombelLabel = $selectedRombelDisplay;
-            }
-            $qrContent = "KURMA-KONSUMSI|USER:{$user->name}|ROMBEL:" . $rombelLabel;
-        }
-
-        $qrCode = QrCode::size(135)
-            ->color(13, 56, 36)
-            ->generate($qrContent);
-
-        // 4. Daftar Seluruh Pesanan Rombel (Tabel Bawah)
+        // 3. Daftar Seluruh Pesanan Rombel (Tabel Bawah)
         $pesananQuery = PesananMakan::with(['user', 'rombel', 'periodeMakan']);
         if ($periode) {
             $pesananQuery->where('periode_makan_id', $periode->id);
@@ -96,7 +80,7 @@ class PesananMakanController extends Controller
         foreach ($totalQuery->get() as $pesananItem) {
             $totalPorsiSemua += $pesananItem->jumlah;
         }
-        $bisaMemesan = $periodeTerbuka && ($user->role === 'admin' || count($rombelOptions) > 0);
+        $bisaMemesan = $periodeTerbuka && ($user->role == 'admin' || count($rombelOptions) > 0);
 
         return view('pesanan-makan.index', compact(
             'user',
@@ -108,7 +92,6 @@ class PesananMakanController extends Controller
             'selectedRombelNama',
             'selectedRombelDisplay',
             'pesananUser',
-            'qrCode',
             'pesananList',
             'totalPorsiSemua'
         ));
@@ -150,7 +133,7 @@ class PesananMakanController extends Controller
         }
         $namaRombelLengkap = $jurusanMatch[1] . ' ' . $tingkat . '-' . $jurusanMatch[2];
         $rombel = Rombel::where('nama', $validated['rombel_nama'])->first();
-        if (! $rombel && $user->rombel && $this->normalizeRombelOption($user->rombel->nama) === $validated['rombel_nama']) {
+        if (! $rombel && $user->rombel && $this->normalizeRombelOption($user->rombel->nama) == $validated['rombel_nama']) {
             $rombel = $user->rombel;
         }
         if (! $rombel) {
@@ -161,7 +144,7 @@ class PesananMakanController extends Controller
             ->where('periode_makan_id', $periode->id)
             ->where('user_id', '!=', $user->id)
             ->exists();
-        if ($user->role !== 'admin' && $pesananSebelumnya) {
+        if ($user->role != 'admin' && $pesananSebelumnya) {
             return redirect()->back()->with('error', 'Pesanan rombel ini sudah dikirim oleh perwakilan lain. Hubungi admin untuk perubahan.');
         }
 
@@ -192,11 +175,11 @@ class PesananMakanController extends Controller
         $pesanan = PesananMakan::findOrFail($id);
 
         // Hanya pembuat pesanan atau admin yang dapat mengubahnya.
-        if (Auth::user()->role !== 'admin' && $pesanan->user_id !== Auth::id()) {
+        if (Auth::user()->role != 'admin' && $pesanan->user_id != Auth::id()) {
             return redirect()->back()->with('error', 'Anda tidak memiliki hak untuk mengubah pesanan ini.');
         }
 
-        if (Auth::user()->role !== 'admin' && ! $this->periodeMasihTerbuka($pesanan->periodeMakan)) {
+        if (Auth::user()->role != 'admin' && ! $this->periodeMasihTerbuka($pesanan->periodeMakan)) {
             return redirect()->back()->with('error', 'Periode pemesanan sudah ditutup. Hubungi admin untuk koreksi.');
         }
 
@@ -221,11 +204,11 @@ class PesananMakanController extends Controller
     {
         $pesanan = PesananMakan::findOrFail($id);
 
-        if (Auth::user()->role !== 'admin' && $pesanan->user_id !== Auth::id()) {
+        if (Auth::user()->role != 'admin' && $pesanan->user_id != Auth::id()) {
             return redirect()->back()->with('error', 'Anda tidak berhak menghapus pesanan ini.');
         }
 
-        if (Auth::user()->role !== 'admin' && ! $this->periodeMasihTerbuka($pesanan->periodeMakan)) {
+        if (Auth::user()->role != 'admin' && ! $this->periodeMasihTerbuka($pesanan->periodeMakan)) {
             return redirect()->back()->with('error', 'Periode pemesanan sudah ditutup. Hubungi admin untuk koreksi.');
         }
 
@@ -276,11 +259,14 @@ class PesananMakanController extends Controller
      */
     public function adminIndex(Request $request)
     {
+        // kirim data tabel pesanan makan via AJAX (DataTables)
         if ($request->ajax()) {
             $pesanans = PesananMakan::with(['user', 'rombel', 'periodeMakan'])->select('pesanan_makans.*');
 
             return DataTables::of($pesanans)
+                // nomor urut otomatis
                 ->addIndexColumn()
+                // kolom nama menu makanan
                 ->addColumn('nama_makanan', function ($row) {
                     if ($row->nama_makanan) {
                         return e($row->nama_makanan);
@@ -291,6 +277,7 @@ class PesananMakanController extends Controller
 
                     return '-';
                 })
+                // kolom nama pemesan / perwakilan
                 ->addColumn('pemesan', function ($row) {
                     if ($row->nama_perwakilan) {
                         return $row->nama_perwakilan;
@@ -301,6 +288,7 @@ class PesananMakanController extends Controller
 
                     return '-';
                 })
+                // kolom nama rombel
                 ->addColumn('rombel_nama', function ($row) {
                     if ($row->rombel) {
                         return $row->rombel->nama;
@@ -308,12 +296,15 @@ class PesananMakanController extends Controller
 
                     return '-';
                 })
+                // format jumlah porsi
                 ->editColumn('jumlah', function ($row) {
                     return '<strong>' . $row->jumlah . '</strong> Porsi';
                 })
+                // format waktu pesan
                 ->editColumn('created_at', function ($row) {
                     return \Carbon\Carbon::parse($row->created_at)->translatedFormat('d M Y H:i') . ' WIB';
                 })
+                // kolom tombol hapus pesanan
                 ->addColumn('action', function ($row) {
                     return '<form action="' . route('pesanan-makan.destroy', $row->id) . '" method="POST" style="display:inline-block">
                         ' . csrf_field() . '
@@ -323,6 +314,7 @@ class PesananMakanController extends Controller
                         </button>
                     </form>';
                 })
+                // render kolom HTML
                 ->rawColumns(['jumlah', 'action'])
                 ->make(true);
         }

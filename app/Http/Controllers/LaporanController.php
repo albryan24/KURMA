@@ -279,7 +279,7 @@ class LaporanController extends Controller
                        WHERE users.role <> ?';
         $studentBindings = ['admin'];
 
-        if ($rombelId !== null && $rombelId !== '') {
+        if ($rombelId != null && $rombelId != '') {
             $studentSql .= ' AND users.rombel_id = ?';
             $studentBindings[] = (int) $rombelId;
         }
@@ -289,7 +289,7 @@ class LaporanController extends Controller
         $students = collect(DB::select($studentSql, $studentBindings))
             ->map(function ($student) {
                 $student->id = (int) $student->id;
-                if ($student->rombel_id === null) {
+                if ($student->rombel_id == null) {
                     $student->rombel_id = null;
                 } else {
                     $student->rombel_id = (int) $student->rombel_id;

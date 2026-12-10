@@ -11,19 +11,24 @@ class PengumumanController extends Controller
     // Menampilkan daftar pengumuman untuk admin.
     public function index(Request $request)
     {
+        // kirim data tabel pengumuman via AJAX (DataTables)
         if ($request->ajax()) {
             $pengumumans = Pengumuman::select('pengumumans.*')
                 ->orderByDesc('tanggal')
                 ->orderByDesc('id');
 
             return DataTables::of($pengumumans)
+                // nomor urut otomatis
                 ->addIndexColumn()
+                // batasi panjang teks isi pengumuman
                 ->editColumn('isi', function ($row) {
                     return e(\Illuminate\Support\Str::limit($row->isi, 100));
                 })
+                // format tanggal pengumuman
                 ->editColumn('tanggal', function ($row) {
                     return \Carbon\Carbon::parse($row->tanggal)->translatedFormat('d M Y');
                 })
+                // kolom tombol edit & hapus
                 ->addColumn('action', function ($row) {
                     $edit = '<a href="' . route('admin.pengumumans.edit', $row->id) . '" class="btn btn-outline-secondary btn-sm">Edit</a>';
                     $delete = '<form action="' . route('admin.pengumumans.destroy', $row->id) . '" method="POST" class="d-inline" onsubmit="return confirm(\'Hapus pengumuman ini?\')">'
@@ -32,6 +37,7 @@ class PengumumanController extends Controller
 
                     return $edit . ' ' . $delete;
                 })
+                // render kolom HTML
                 ->rawColumns(['action'])
                 ->make(true);
         }
@@ -39,6 +45,7 @@ class PengumumanController extends Controller
         return view('admin.pengumumans.index');
     }
 
+    // form tambah pengumuman
     public function create()
     {
         return view('admin.pengumumans.create');
@@ -64,11 +71,13 @@ class PengumumanController extends Controller
         return redirect()->route('admin.pengumumans.index')->with('success', 'Pengumuman berhasil ditambahkan.');
     }
 
+    // form edit pengumuman
     public function edit(Pengumuman $pengumuman)
     {
         return view('admin.pengumumans.edit', compact('pengumuman'));
     }
 
+    // simpan perubahan pengumuman
     public function update(Request $request, Pengumuman $pengumuman)
     {
         $validated = $request->validate([
@@ -88,6 +97,7 @@ class PengumumanController extends Controller
         return redirect()->route('admin.pengumumans.index')->with('success', 'Pengumuman berhasil diperbarui.');
     }
 
+    // hapus pengumuman
     public function destroy(Pengumuman $pengumuman)
     {
         $pengumuman->delete();

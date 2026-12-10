@@ -90,6 +90,10 @@
             <p class="page-header-subtitle">Atur pemateri, peserta, guru pendamping, dan pembagian ruangan kajian malam</p>
         </div>
         <div class="d-flex align-items-center gap-2 flex-wrap">
+            <a href="{{ route('admin.jadwals.export.excel') }}" class="btn btn-inst-outline d-inline-flex align-items-center gap-2">
+                <i class="fa-solid fa-file-excel text-success"></i>
+                <span>Export Excel</span>
+            </a>
             <a href="{{ route('admin.jadwals.create') }}" class="btn btn-kurma-primary d-inline-flex align-items-center gap-2">
                 <i class="fa-solid fa-plus"></i>
                 <span>Tambah Jadwal Baru</span>
@@ -199,7 +203,7 @@
         </div>
 
         <div class="table-responsive rounded-3 border mb-3">
-            <table class="table room-table align-middle w-100 mb-0">
+            <table class="table room-table align-middle w-100 mb-0" id="table-ruangan">
                 <thead>
                     <tr>
                         <th style="width: 180px;">RUANGAN</th>
@@ -209,7 +213,7 @@
                     </tr>
                 </thead>
                 <tbody>
-                    @forelse($pembagianRuangans as $ruangan)
+                    @foreach($pembagianRuangans as $ruangan)
                         <tr>
                             <td class="fw-bold text-dark">{{ $ruangan->nama_ruang }}</td>
                             <td>
@@ -246,11 +250,7 @@
                                 </form>
                             </td>
                         </tr>
-                    @empty
-                        <tr>
-                            <td colspan="4" class="text-center text-muted py-4">Belum ada data pembagian ruangan.</td>
-                        </tr>
-                    @endforelse
+                    @endforeach
                 </tbody>
             </table>
         </div>
@@ -259,6 +259,52 @@
             <i class="fa-solid fa-plus"></i>
             <span>Tambah Ruangan</span>
         </button>
+    </div>
+
+    <!-- ================= CARD 3: DAFTAR JADWAL PENGAJIAN (DATATABLES) ================= -->
+    <div class="schedule-card shadow-sm mt-4">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+            <h3 class="schedule-title mb-0">Daftar Jadwal Pengajian</h3>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle w-100" id="table-jadwal">
+                <thead>
+                    <tr>
+                        <th style="width: 45px;">No</th>
+                        <th>Tema Kajian</th>
+                        <th>Ustadz Pemateri</th>
+                        <th>Tanggal</th>
+                        <th>Waktu</th>
+                        <th>Tempat</th>
+                        <th>Status</th>
+                        <th class="text-end" style="width: 210px;">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Detail Jadwal -->
+<div class="modal fade" id="modalDetailJadwal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg rounded-4">
+            <div class="modal-header border-bottom px-4 py-3">
+                <h5 class="modal-title fw-bold text-dark">Detail Jadwal Pengajian</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body px-4 py-3 small">
+                <div class="mb-2"><span class="text-muted d-block">Tema Kajian</span><strong id="detailTema">-</strong></div>
+                <div class="mb-2"><span class="text-muted d-block">Ustadz Pemateri</span><strong id="detailUstadz">-</strong></div>
+                <div class="mb-2"><span class="text-muted d-block">Tanggal &amp; Waktu</span><strong id="detailTanggal">-</strong> (<span id="detailWaktu">-</span>)</div>
+                <div class="mb-2"><span class="text-muted d-block">Tempat</span><strong id="detailTempat">-</strong></div>
+                <div><span class="text-muted d-block">Status</span><strong id="detailStatus">-</strong></div>
+            </div>
+            <div class="modal-footer border-top px-4 py-2">
+                <button type="button" class="btn btn-inst-outline btn-sm" data-bs-dismiss="modal">Tutup</button>
+            </div>
+        </div>
     </div>
 </div>
 
@@ -361,6 +407,60 @@
 @push('scripts')
 <script>
 document.addEventListener('DOMContentLoaded', function() {
+    // Inisialisasi DataTables Pembagian Ruangan
+    if ($.fn.DataTable) {
+        $('#table-ruangan').DataTable({
+            language: {
+                search: 'Cari ruangan:',
+                lengthMenu: 'Tampilkan _MENU_ data',
+                info: 'Menampilkan _START_ - _END_ dari _TOTAL_ ruangan',
+                infoEmpty: 'Belum ada data pembagian ruangan.',
+                zeroRecords: 'Data ruangan tidak ditemukan.',
+                paginate: { first: 'Awal', last: 'Akhir', next: 'Lanjut', previous: 'Kembali' }
+            }
+        });
+
+        // Inisialisasi DataTables Daftar Jadwal Pengajian
+        $('#table-jadwal').DataTable({
+            processing: true,
+            serverSide: true,
+            ajax: "{{ route('admin.jadwals.index') }}",
+            columns: [
+                { data: 'DT_RowIndex', name: 'DT_RowIndex', orderable: false, searchable: false },
+                { data: 'tema', name: 'tema' },
+                { data: 'ustadz_nama', name: 'ustadz.nama', orderable: false },
+                { data: 'tanggal', name: 'tanggal' },
+                { data: 'waktu', name: 'waktu_mulai', searchable: false },
+                { data: 'tempat', name: 'tempat' },
+                { data: 'status', name: 'status' },
+                { data: 'action', name: 'action', orderable: false, searchable: false, className: 'text-end text-nowrap' }
+            ],
+            order: [[3, 'desc']],
+            language: {
+                search: 'Cari jadwal:',
+                lengthMenu: 'Tampilkan _MENU_ data',
+                info: 'Menampilkan _START_ - _END_ dari _TOTAL_ jadwal',
+                infoEmpty: 'Belum ada jadwal pengajian.',
+                zeroRecords: 'Jadwal tidak ditemukan.',
+                paginate: { first: 'Awal', last: 'Akhir', next: 'Lanjut', previous: 'Kembali' }
+            },
+            drawCallback: function() {
+                if (typeof lucide !== 'undefined') lucide.createIcons();
+            }
+        });
+    }
+
+    // Isi modal detail jadwal saat tombol Detail diklik
+    $(document).on('click', '.btn-detail', function() {
+        $('#detailTema').text($(this).data('tema') || '-');
+        $('#detailUstadz').text($(this).data('ustadz') || '-');
+        $('#detailTanggal').text($(this).data('tanggal') || '-');
+        $('#detailWaktu').text($(this).data('waktu') || '-');
+        $('#detailTempat').text($(this).data('tempat') || '-');
+        $('#detailStatus').text($(this).data('status') || '-');
+        new bootstrap.Modal(document.getElementById('modalDetailJadwal')).show();
+    });
+
     const editModal = document.getElementById('modalEditRuangan');
     if (editModal) {
         editModal.addEventListener('show.bs.modal', function(event) {

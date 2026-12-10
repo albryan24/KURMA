@@ -65,6 +65,7 @@
 @endpush
 
 @section('content')
+<!-- Header Halaman & Tombol Export -->
 <div class="page-header-block">
     <div>
         <h4 class="page-header-title">Laporan Rekap Presensi</h4>
@@ -77,12 +78,10 @@
         <a href="{{ route('admin.laporan.pdf', request()->only(['jadwal_id', 'rombel_id'])) }}" class="btn btn-outline-danger btn-sm d-inline-flex align-items-center gap-1" style="border-radius: 7px;">
             <i data-lucide="file-down" style="width: 15px; height: 15px;"></i> Export PDF
         </a>
-        <button type="button" class="btn btn-inst-outline btn-sm d-inline-flex align-items-center gap-1" onclick="window.print()">
-            <i data-lucide="printer" style="width: 15px; height: 15px;"></i> Cetak Laporan
-        </button>
     </div>
 </div>
 
+<!-- Filter Sesi Pengajian & Rombel -->
 <form method="GET" action="{{ route('admin.laporan.index') }}" class="d-flex flex-wrap align-items-end gap-2 mb-4 no-print">
     <div style="min-width: 280px;">
         <label class="form-label small fw-semibold text-dark mb-1">Sesi Pengajian</label>
@@ -110,6 +109,7 @@
     </div>
 </form>
 
+<!-- Kartu Ringkasan Statistik Kehadiran -->
 <div class="row g-2 mb-4">
     <div class="col-6 col-md-2">
         <div class="report-card h-100">
@@ -192,13 +192,28 @@
                             {{ $absen && $absen->waktu ? date('H:i', strtotime($absen->waktu)) : '--:--' }}
                         </td>
                     </tr>
-                @empty
-                    <tr>
-                        <td colspan="6" class="text-center py-4 text-muted small">Belum ada data santri.</td>
-                    </tr>
-                @endforelse
+                @endforeach
             </tbody>
         </table>
     </div>
 </div>
 @endsection
+
+@push('scripts')
+<script>
+    $(document).ready(function() {
+        if ($.fn.DataTable) {
+            $('#tabelLaporan').DataTable({
+                language: {
+                    search: 'Cari santri:',
+                    lengthMenu: 'Tampilkan _MENU_ data',
+                    info: 'Menampilkan _START_ - _END_ dari _TOTAL_ santri',
+                    infoEmpty: 'Belum ada data santri.',
+                    zeroRecords: 'Data santri tidak ditemukan.',
+                    paginate: { first: 'Awal', last: 'Akhir', next: 'Lanjut', previous: 'Kembali' }
+                }
+            });
+        }
+    });
+</script>
+@endpush

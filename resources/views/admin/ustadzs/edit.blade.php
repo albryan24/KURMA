@@ -22,6 +22,7 @@
                     @csrf
                     @method('PUT')
 
+                    <!-- Nama Ustadz -->
                     <div class="mb-3">
                         <label class="form-label required fw-semibold small" for="nama">Nama Ustadz</label>
                         <input type="text" id="nama" name="nama" class="form-control @error('nama') is-invalid @enderror" value="{{ old('nama', $ustadz->nama) }}" required />
@@ -30,6 +31,7 @@
                         @enderror
                     </div>
 
+                    <!-- Bio Singkat -->
                     <div class="mb-3">
                         <label class="form-label fw-semibold small" for="bio">Bio Singkat</label>
                         <textarea id="bio" name="bio" rows="3" class="form-control @error('bio') is-invalid @enderror">{{ old('bio', $ustadz->bio) }}</textarea>
@@ -38,6 +40,7 @@
                         @enderror
                     </div>
 
+                    <!-- Foto Profil Saat Ini & Ganti Foto -->
                     <div class="mb-3">
                         <label class="form-label fw-semibold small">Foto Saat Ini</label>
                         <div class="d-flex align-items-center gap-3">
@@ -58,6 +61,7 @@
                         </div>
                     </div>
 
+                    <!-- Tombol Aksi -->
                     <div class="d-flex justify-content-end gap-2 mt-4 pt-3 border-top">
                         <a href="{{ route('admin.ustadzs.index') }}" class="btn btn-inst-outline">Batal</a>
                         <button type="submit" class="btn btn-kurma-primary">

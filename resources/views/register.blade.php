@@ -1,8 +1,10 @@
 @extends('layouts.app')
 
 @section('content')
+<!-- Bagian Form Daftar Akun -->
 <div class="auth-split-wrapper">
     <div class="auth-form-side">
+        <!-- Logo Sekolah & KURMA -->
         <div class="d-flex align-items-center gap-3 mb-4">
             <img src="{{ asset('wikrama-logo.png') }}" alt="Logo SMK Wikrama Bogor" height="40" />
             <div class="vr"></div>
@@ -18,6 +20,7 @@
         <h1 class="kurma-title mb-1">Daftar Akun Santri</h1>
         <p class="kurma-subtitle mb-4">Lengkapi data diri menggunakan email resmi SMK Wikrama Bogor.</p>
 
+        <!-- Form Pendaftaran Santri -->
         <form method="POST" action="{{ route('register.store') }}">
             @csrf
 
@@ -80,6 +83,7 @@
         </div>
     </div>
 
+    <!-- Bagian Gambar Gedung -->
     <div class="auth-image-side" style="background-image: url('{{ asset('wikrama-building.jpg') }}');">
         <div class="auth-image-overlay">
             <div class="kurma-card p-3" style="max-width: 440px;">

@@ -3,6 +3,7 @@
 @section('page-title', 'Kelola Pengumuman')
 
 @section('content')
+<!-- Header Halaman -->
 <div class="page-header-block">
     <div>
         <h4 class="page-header-title">Kelola Pengumuman</h4>
@@ -13,6 +14,7 @@
     </a>
 </div>
 
+<!-- Tabel Data Pengumuman -->
 <div class="card">
     <div class="card-body p-4">
         <div class="table-responsive">
@@ -35,6 +37,7 @@
 
 @push('scripts')
 <script>
+    // Inisialisasi DataTables Pengumuman
     $(document).ready(function() {
         $('#table-pengumuman').DataTable({
             processing: true,

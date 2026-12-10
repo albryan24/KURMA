@@ -171,17 +171,24 @@
             <p class="text-muted small mb-0">Pencatatan presensi kehadiran santri per rombel, kelas, dan jenis kelamin.</p>
         </div>
 
-        <div class="d-flex align-items-center gap-2 flex-wrap px-3 py-2 rounded-3 border bg-white">
-            <i data-lucide="calendar-check" class="text-success" style="width:16px;height:16px;"></i>
-            @if($jadwal)
-                <span class="small text-muted">Sesi absensi otomatis:</span>
-                <strong class="small text-dark">
-                    {{ \Carbon\Carbon::parse($jadwal->tanggal)->translatedFormat('d M Y') }}
-                    — {{ $jadwal->tema }}
-                </strong>
-            @else
-                <strong class="small text-muted">Belum ada jadwal pengajian. Tambahkan jadwal terlebih dahulu.</strong>
-            @endif
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+            <a href="{{ route('admin.absensis.export.excel') }}" id="btnExportAbsensi" class="btn btn-inst-outline btn-sm d-inline-flex align-items-center gap-1">
+                <i data-lucide="file-spreadsheet" style="width:15px;height:15px;" class="text-success"></i>
+                <span>Export Excel</span>
+            </a>
+
+            <div class="d-flex align-items-center gap-2 flex-wrap px-3 py-2 rounded-3 border bg-white">
+                <i data-lucide="calendar-check" class="text-success" style="width:16px;height:16px;"></i>
+                @if($jadwal)
+                    <span class="small text-muted">Sesi absensi otomatis:</span>
+                    <strong class="small text-dark">
+                        {{ \Carbon\Carbon::parse($jadwal->tanggal)->translatedFormat('d M Y') }}
+                        — {{ $jadwal->tema }}
+                    </strong>
+                @else
+                    <strong class="small text-muted">Belum ada jadwal pengajian. Tambahkan jadwal terlebih dahulu.</strong>
+                @endif
+            </div>
         </div>
     </div>
 </div>
@@ -457,23 +464,13 @@
                                 </div>
                             </td>
                         </tr>
-                    @empty
-                        <tr id="emptyRow">
-                            <td colspan="8" class="text-center py-4 text-muted small">
-                                Belum ada data santri yang terdaftar.
-                            </td>
-                        </tr>
-                    @endforelse
-                    @if($allStudents->isNotEmpty())
-                        <tr id="noMatchesRow" style="display:none;">
-                            <td colspan="8" class="text-center py-4 text-muted small">
-                                <i class="fa-solid fa-filter-circle-xmark me-1 text-secondary"></i>
-                                Tidak ada santri yang cocok dengan filter yang dipilih.
-                            </td>
-                        </tr>
-                    @endif
+                    @endforeach
                 </tbody>
             </table>
+        </div>
+        <div id="noMatchesRow" class="text-center py-4 text-muted small" style="display:none;">
+            <i class="fa-solid fa-filter-circle-xmark me-1 text-secondary"></i>
+            Tidak ada santri yang cocok dengan filter yang dipilih.
         </div>
     </div>
 </div>
@@ -534,6 +531,33 @@
 @push('scripts')
 <script>
     $(document).ready(function() {
+        // Inisialisasi DataTables untuk sorting kolom absensi tanpa mengganggu filter toolbar
+        if ($.fn.DataTable) {
+            $('#tableKehadiran').DataTable({
+                paging: false,
+                info: false,
+                searching: false,
+                columnDefs: [
+                    { orderable: false, targets: [0, 7] }
+                ],
+                language: {
+                    emptyTable: 'Belum ada data santri yang terdaftar.'
+                }
+            });
+        }
+
+        // Ikutkan filter aktif saat tombol Export Excel Absensi diklik
+        $('#btnExportAbsensi').on('click', function(e) {
+            e.preventDefault();
+            const params = new URLSearchParams();
+            if ($('#filterKelas').val()) params.set('kelas', $('#filterKelas').val());
+            if ($('#filterRombelSelect').val()) params.set('rombel', $('#filterRombelSelect').val());
+            if ($('#filterJK').val()) params.set('jenis_kelamin', $('#filterJK').val());
+            if ($('#searchTableInput').val().trim()) params.set('search', $('#searchTableInput').val().trim());
+            const baseUrl = "{{ route('admin.absensis.export.excel') }}";
+            window.location.href = params.toString() ? baseUrl + '?' + params.toString() : baseUrl;
+        });
+
         const $tableScroller = $('.table-responsive-absensi');
         const totalStudents = $('#tableKehadiran tbody .student-attendance-row').length;
 

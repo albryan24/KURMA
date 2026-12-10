@@ -7,6 +7,7 @@
 @endsection
 
 @section('content')
+<!-- Header Halaman Pengumuman -->
 <div class="page-header-block">
     <div>
         <h4 class="page-header-title">Pengumuman</h4>
@@ -14,6 +15,7 @@
     </div>
 </div>
 
+<!-- Daftar Pengumuman Kegiatan -->
 <div class="card">
     <div class="card-body p-3 p-md-4">
         @foreach($pengumumans as $pengumuman)
@@ -36,6 +38,7 @@
             </article>
         @endforeach
 
+        <!-- Kartu Tata Tertib Pengajian -->
         <article class="py-3">
             <div class="d-flex align-items-start gap-3">
                 <div class="d-flex align-items-center justify-content-center rounded-2 flex-shrink-0" style="width:36px;height:36px;background:#eef4f0;color:#0f442c;">

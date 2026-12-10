@@ -140,7 +140,7 @@
             </div>
 
             <div class="table-responsive">
-                <table class="table table-hover align-middle mb-0 order-table">
+                <table class="table table-hover align-middle mb-0 order-table" id="table-santri-pesanan">
                     <thead>
                         <tr>
                             <th class="ps-4">No</th>
@@ -193,11 +193,7 @@
                                     @endif
                                 </td>
                             </tr>
-                        @empty
-                            <tr>
-                                <td colspan="8" class="text-center py-4 text-muted">Belum ada pesanan masuk untuk periode ini.</td>
-                            </tr>
-                        @endforelse
+                        @endforeach
                     </tbody>
                 </table>
             </div>
@@ -276,6 +272,21 @@
 @push('scripts')
 <script>
     $(document).ready(function() {
+        if ($.fn.DataTable) {
+            $('#table-santri-pesanan').DataTable({
+                paging: false,
+                info: false,
+                columnDefs: [
+                    { orderable: false, targets: [0, 7] }
+                ],
+                language: {
+                    search: 'Cari pesanan:',
+                    zeroRecords: 'Pesanan tidak ditemukan.',
+                    emptyTable: 'Belum ada pesanan makanan.'
+                }
+            });
+        }
+
         $('.btn-edit-pesanan').on('click', function() {
             var id = $(this).data('id');
             var makanan = $(this).data('makanan');

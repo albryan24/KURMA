@@ -2,11 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Exports\SiswaExport;
 use App\Models\Rombel;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Maatwebsite\Excel\Facades\Excel;
 use Yajra\DataTables\Facades\DataTables;
 
 class ManageUserController extends Controller
@@ -16,6 +18,7 @@ class ManageUserController extends Controller
      
     public function index(Request $request)
     {
+        // kirim data tabel siswa via AJAX (DataTables)
         if ($request->ajax()) {
             $query = User::where('role', '!=', 'admin')->with('rombel')->select('users.*')->orderBy('nis', 'asc');
 
@@ -44,7 +47,9 @@ class ManageUserController extends Controller
             }
 
             return DataTables::of($query)
+                // nomor urut otomatis
                 ->addIndexColumn()
+                // kolom NIS siswa
                 ->editColumn('nis', function ($row) {
                     $nis = '-';
                     if ($row->nis) {
@@ -53,6 +58,7 @@ class ManageUserController extends Controller
 
                     return '<span class="fw-semibold text-dark" style="font-size: 0.86rem;">'.e($nis).'</span>';
                 })
+                // kolom foto/inisial, nama & email siswa
                 ->addColumn('nama_lengkap', function ($row) {
                     $avatarUrl = $row->avatar_url;
                     if ($avatarUrl) {
@@ -69,6 +75,7 @@ class ManageUserController extends Controller
                         </div>
                     </div>';
                 })
+                // kolom badge kelas
                 ->addColumn('kelas', function ($row) {
                     if ($row->kelas) {
                         return '<span class="badge bg-light text-dark border px-2 py-1 fw-medium">Kelas '.e($row->kelas).'</span>';
@@ -76,6 +83,7 @@ class ManageUserController extends Controller
 
                     return '<span class="text-muted">-</span>';
                 })
+                // kolom badge rombel
                 ->addColumn('rombel', function ($row) {
                     if ($row->rombel) {
                         return '<span class="badge bg-light text-dark border px-2 py-1 fw-medium">'.e($row->rombel->nama).'</span>';
@@ -83,15 +91,17 @@ class ManageUserController extends Controller
 
                     return '<span class="text-muted">-</span>';
                 })
+                // kolom badge jenis kelamin
                 ->addColumn('jenis_kelamin', function ($row) {
-                    if ($row->jenis_kelamin === 'Laki-laki' || $row->jenis_kelamin === 'L') {
+                    if ($row->jenis_kelamin == 'Laki-laki' || $row->jenis_kelamin == 'L') {
                         return '<span class="badge bg-primary-subtle text-primary border border-primary-subtle px-2 py-1" style="font-size: 0.72rem; font-weight: 500;">Laki-laki</span>';
-                    } elseif ($row->jenis_kelamin === 'Perempuan' || $row->jenis_kelamin === 'P') {
+                    } elseif ($row->jenis_kelamin == 'Perempuan' || $row->jenis_kelamin == 'P') {
                         return '<span class="badge bg-danger-subtle text-danger border border-danger-subtle px-2 py-1" style="font-size: 0.72rem; font-weight: 500;">Perempuan</span>';
                     }
 
                     return '<span class="text-muted">-</span>';
                 })
+                // kolom tombol edit & hapus siswa
                 ->addColumn('action', function ($row) {
                     return '<div class="d-flex align-items-center justify-content-center gap-1">
                         <button type="button" class="btn btn-light btn-sm border p-1 rounded-2 btn-edit-student"
@@ -113,6 +123,7 @@ class ManageUserController extends Controller
                         </button>
                     </div>';
                 })
+                // render kolom HTML
                 ->rawColumns(['nis', 'nama_lengkap', 'kelas', 'rombel', 'jenis_kelamin', 'action'])
                 ->make(true);
         }
@@ -156,7 +167,7 @@ class ManageUserController extends Controller
             'email.ends_with' => 'Email siswa harus menggunakan domain resmi @smkwikrama.sch.id.',
         ]);
 
-        if (isset($validated['email']) && $validated['email'] !== '') {
+        if (isset($validated['email']) && $validated['email'] != '') {
             $email = $validated['email'];
         } else {
             $email = strtolower(str_replace(' ', '', $validated['nis'])) . '@smkwikrama.sch.id';
@@ -168,7 +179,7 @@ class ManageUserController extends Controller
         if ($rombel) {
             $rombelNama = $rombel->nama;
         }
-        if (isset($validated['kelas']) && $validated['kelas'] !== '') {
+        if (isset($validated['kelas']) && $validated['kelas'] != '') {
             $kelas = $validated['kelas'];
         } else {
             $kelas = $this->resolveKelas($validated['rombel_id'], $rombelNama);
@@ -194,6 +205,7 @@ class ManageUserController extends Controller
             'foto' => $fotoPath,
         ]);
 
+        // kirim respons JSON kalau request dari AJAX (simpan siswa baru)
         if ($request->ajax()) {
             return response()->json([
                 'success' => true,
@@ -246,7 +258,7 @@ class ManageUserController extends Controller
         if ($rombel) {
             $rombelNama = $rombel->nama;
         }
-        if (isset($validated['kelas']) && $validated['kelas'] !== '') {
+        if (isset($validated['kelas']) && $validated['kelas'] != '') {
             $user->kelas = $validated['kelas'];
         } else {
             $user->kelas = $this->resolveKelas($validated['rombel_id'], $rombelNama);
@@ -258,6 +270,7 @@ class ManageUserController extends Controller
 
         $user->save();
 
+        // kirim respons JSON kalau request dari AJAX (update data siswa)
         if ($request->ajax()) {
             return response()->json([
                 'success' => true,
@@ -275,7 +288,7 @@ class ManageUserController extends Controller
     {
         $user = User::findOrFail($id);
 
-        if ($user->id === Auth::id()) {
+        if ($user->id == Auth::id()) {
             return response()->json([
                 'success' => false,
                 'message' => 'Tidak dapat menghapus akun yang sedang aktif digunakan.',
@@ -345,7 +358,7 @@ class ManageUserController extends Controller
     {
         $items = $request->input('data');
 
-        if (! is_array($items) || count($items) === 0) {
+        if (! is_array($items) || count($items) == 0) {
             return response()->json([
                 'success' => false,
                 'message' => 'Tidak ada data siswa yang valid untuk diimpor. Silakan periksa kembali file spreadsheet Anda.',
@@ -455,7 +468,7 @@ class ManageUserController extends Controller
             $importedCount++;
         }
 
-        if ($importedCount === 0) {
+        if ($importedCount == 0) {
             return response()->json([
                 'success' => false,
                 'message' => 'Tidak ditemukan data siswa yang valid di file spreadsheet. Pastikan kolom NIS dan Nama Lengkap siswa terisi.',
@@ -467,5 +480,18 @@ class ManageUserController extends Controller
             'count' => $importedCount,
             'message' => "Alhamdulillah! Berhasil mengimpor {$importedCount} data siswa ke dalam sistem KURMA.",
         ]);
+    }
+
+    // export data siswa ke Excel (mendukung filter aktif)
+    public function exportExcel(Request $request)
+    {
+        $filters = [
+            'search_query' => $request->query('search_query'),
+            'filter_kelas' => $request->query('filter_kelas'),
+            'filter_rombel' => $request->query('filter_rombel'),
+            'filter_jk' => $request->query('filter_jk'),
+        ];
+
+        return Excel::download(new SiswaExport($filters), 'data-siswa-kurma.xlsx');
     }
 }

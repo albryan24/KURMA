@@ -247,7 +247,7 @@
 
         <div class="card-body p-0">
             <div class="table-responsive">
-                <table class="table table-hover align-middle mb-0">
+                <table class="table table-hover align-middle mb-0" id="table-santri-jadwal">
                     <thead>
                         <tr>
                             <th class="ps-4">Tanggal &amp; Waktu</th>
@@ -283,11 +283,7 @@
                                     @endif
                                 </td>
                             </tr>
-                        @empty
-                            <tr>
-                                <td colspan="6" class="text-center py-4 text-muted">Belum ada agenda jadwal lainnya.</td>
-                            </tr>
-                        @endforelse
+                        @endforeach
                     </tbody>
                 </table>
             </div>
@@ -301,3 +297,21 @@
     </div>
 </div>
 @endsection
+
+@push('scripts')
+<script>
+    $(document).ready(function() {
+        if ($.fn.DataTable) {
+            $('#table-santri-jadwal').DataTable({
+                paging: false,
+                info: false,
+                language: {
+                    search: 'Cari jadwal:',
+                    zeroRecords: 'Jadwal tidak ditemukan.',
+                    emptyTable: 'Belum ada agenda jadwal lainnya.'
+                }
+            });
+        }
+    });
+</script>
+@endpush

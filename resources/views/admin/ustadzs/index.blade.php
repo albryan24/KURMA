@@ -3,6 +3,7 @@
 @section('page-title', 'Kelola Data Ustadz')
 
 @section('content')
+<!-- Header Halaman -->
 <div class="page-header-block">
     <div>
         <h4 class="page-header-title">Data Ustadz Pemateri</h4>
@@ -18,6 +19,7 @@
     </div>
 </div>
 
+<!-- Tabel Data Ustadz -->
 <div class="row">
     <div class="col-12">
         <div class="card">
@@ -45,6 +47,7 @@
 
 @push('scripts')
 <script>
+    // Inisialisasi DataTables Ustadz
     $(document).ready(function() {
         $('#table-ustadz').DataTable({
             processing: true,

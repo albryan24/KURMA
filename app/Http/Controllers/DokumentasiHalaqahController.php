@@ -9,19 +9,25 @@ use Yajra\DataTables\Facades\DataTables;
 
 class DokumentasiHalaqahController extends Controller
 {
+    // halaman daftar dokumentasi halaqah
     public function index(Request $request)
     {
+        // kirim data tabel dokumentasi via AJAX (DataTables)
         if ($request->ajax()) {
             $dokumentasis = DokumentasiHalaqah::latest();
 
             return DataTables::of($dokumentasis)
+                // nomor urut otomatis
                 ->addIndexColumn()
+                // kolom preview gambar
                 ->addColumn('foto_tampil', function ($row) {
                     return '<img src="' . asset('storage/' . $row->foto_path) . '" alt="' . e($row->judul) . '" class="rounded-3 object-fit-cover" style="width:110px;height:70px;">';
                 })
+                // format tanggal upload
                 ->editColumn('created_at', function ($row) {
                     return $row->created_at->translatedFormat('d M Y');
                 })
+                // kolom tombol edit & hapus
                 ->addColumn('action', function ($row) {
                     $btnEdit = '<a href="' . route('admin.dokumentasi-halaqah.edit', $row->id) . '" class="btn btn-outline-secondary btn-sm">Edit</a>';
                     $btnDelete = '<form action="' . route('admin.dokumentasi-halaqah.destroy', $row->id) . '" method="POST" class="d-inline" onsubmit="return confirm(\'Hapus dokumentasi ini?\')">'
@@ -30,6 +36,7 @@ class DokumentasiHalaqahController extends Controller
 
                     return $btnEdit . ' ' . $btnDelete;
                 })
+                // render kolom HTML
                 ->rawColumns(['foto_tampil', 'action'])
                 ->make(true);
         }
@@ -37,11 +44,13 @@ class DokumentasiHalaqahController extends Controller
         return view('admin.dokumentasi-halaqah.index');
     }
 
+    // form tambah dokumentasi
     public function create()
     {
         return view('admin.dokumentasi-halaqah.create');
     }
 
+    // simpan dokumentasi baru dan upload foto
     public function store(Request $request)
     {
         $validated = $request->validate([
@@ -61,11 +70,13 @@ class DokumentasiHalaqahController extends Controller
         return redirect()->route('admin.dokumentasi-halaqah.index')->with('success', 'Dokumentasi Halaqah berhasil ditambahkan.');
     }
 
+    // form edit dokumentasi
     public function edit(DokumentasiHalaqah $dokumentasi_halaqah)
     {
         return view('admin.dokumentasi-halaqah.edit', ['dokumentasi' => $dokumentasi_halaqah]);
     }
 
+    // simpan perubahan dokumentasi dan ganti foto jika ada
     public function update(Request $request, DokumentasiHalaqah $dokumentasi_halaqah)
     {
         $validated = $request->validate([
@@ -88,6 +99,7 @@ class DokumentasiHalaqahController extends Controller
         return redirect()->route('admin.dokumentasi-halaqah.index')->with('success', 'Dokumentasi Halaqah berhasil diperbarui.');
     }
 
+    // hapus dokumentasi beserta file fotonya
     public function destroy(DokumentasiHalaqah $dokumentasi_halaqah)
     {
         Storage::disk('public')->delete($dokumentasi_halaqah->foto_path);

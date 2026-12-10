@@ -7,7 +7,6 @@ use App\Models\Pertanyaan;
 use App\Models\Ustadz;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
 use Yajra\DataTables\Facades\DataTables;
 
 class PertanyaanController extends Controller
@@ -25,24 +24,27 @@ class PertanyaanController extends Controller
 
         // Pertanyaan milik user sendiri
         $queryPertanyaanSaya = Pertanyaan::with(['jawabans.ustadz'])
+        //mengambil pertanyaan milik user yang sedang login
             ->where('user_id', $user->id)
             ->latest();
 
-        if ($selectedKategori && $selectedKategori !== 'Semua') {
+        //Kalau user memilih filter kategori selain 'Semua', query-nya ditambah syarat
+        if ($selectedKategori && $selectedKategori != 'Semua') {
             $queryPertanyaanSaya->where('kategori', $selectedKategori);
         }
 
         $pertanyaanSaya = $queryPertanyaanSaya->get();
 
-        // Semua pertanyaan yang sudah dijawab (publik)
+        // mengambiil semua  pertanyaan yang statusnya udh di jawab
         $queryDijawab = Pertanyaan::with(['user', 'jawabans.ustadz'])
             ->where('status', 'dijawab')
             ->latest();
 
-        if ($selectedKategori && $selectedKategori !== 'Semua') {
+        if ($selectedKategori && $selectedKategori != 'Semua') {
+            //saring pertanyaan supaya yang tampil hanya kategori yang dipilih saja.
             $queryDijawab->where('kategori', $selectedKategori);
         }
-
+        //pembagian 5 data /perhalaman , mempertahankan filter tab & kategori di URL saat pindah halaman
         $pertanyaanDijawab = $queryDijawab->paginate(5)->withQueryString();
 
         return view('tanya-ustadz.index', compact(
@@ -72,6 +74,7 @@ class PertanyaanController extends Controller
 
         Pertanyaan::create([
             'user_id'   => Auth::id(),
+            //input yang sudah lolos validasi.
             'kategori'  => $validated['kategori'],
             'isi'       => $validated['isi'],
             'is_anonim' => $request->boolean('is_anonim'),
@@ -88,12 +91,12 @@ class PertanyaanController extends Controller
     public function update(Request $request, $id)
     {
         $pertanyaan = Pertanyaan::findOrFail($id);
-
-        if ($pertanyaan->user_id !== Auth::id()) {
+        //nge chek yang ngedit adlah pembuatnya sendiri
+        if ($pertanyaan->user_id != Auth::id()) {
             return redirect()->back()->with('error', 'Anda tidak berhak mengedit pertanyaan ini.');
         }
-
-        if ($pertanyaan->status === 'dijawab') {
+        //nge chek pertanyaan udah di jawab apa belum
+        if ($pertanyaan->status == 'dijawab') {
             return redirect()->back()->with('error', 'Pertanyaan yang sudah dijawab oleh ustadz tidak dapat diubah lagi.');
         }
 
@@ -125,68 +128,81 @@ class PertanyaanController extends Controller
     {
         $pertanyaan = Pertanyaan::findOrFail($id);
 
-        if ($pertanyaan->user_id !== Auth::id()) {
+        if ($pertanyaan->user_id != Auth::id()) {
             return redirect()->back()->with('error', 'Anda tidak berhak menghapus pertanyaan ini.');
         }
-
-        if ($pertanyaan->status === 'dijawab') {
+        
+        if ($pertanyaan->status == 'dijawab') {
             return redirect()->back()->with('error', 'Pertanyaan yang sudah dijawab tidak dapat dihapus.');
         }
-
+        //kalau yanga atas berhasil
+        //hapus ke database
         $pertanyaan->delete();
 
         return redirect()->route('tanya-ustadz.index', ['tab' => 'saya'])
             ->with('success', 'Pertanyaan berhasil dihapus.');
     }
 
-    // =================== ADMIN ===================
+    // ADMIN 
 
     /**
      * Halaman Kelola Tanya Ustadz & Aspirasi untuk Admin (DataTables)
      */
     public function adminIndex(Request $request)
     {
+        // kirim data tabel pertanyaan santri via AJAX (DataTables)
         if ($request->ajax()) {
             $pertanyaans = Pertanyaan::with(['user', 'jawabans.ustadz'])->select('pertanyaans.*');
 
             return DataTables::of($pertanyaans)
+                // nomor urut otomatis
                 ->addIndexColumn()
+                // kolom nama penanya (atau Anonim)
                 ->addColumn('penanya', function ($row) {
                     if ($row->is_anonim) {
                         return '<span class="text-muted fst-italic"><i class="fa-solid fa-user-secret me-1"></i>Anonim</span>';
                     }
+                    //mengamankannya pakai e() supaya simbol html tidak dieksekusi (anti XSS)
                     if ($row->user) {
                         return e($row->user->name);
                     }
 
                     return '-';
                 })
+                // kolom isi pertanyaan singkat
                 ->editColumn('isi', function ($row) {
                     return '<span title="' . e($row->isi) . '">' . e(\Str::limit($row->isi, 70)) . '</span>';
                 })
+                // kolom badge kategori pertanyaan
+                //e() mengamankan teks agar simbol HTML tidak dieksekusi (anti XSS).
                 ->addColumn('kategori_badge', function ($row) {
                     return '<span class="kurma-badge">' . e($row->kategori) . '</span>';
                 })
+                // kolom badge status (Dijawab / Menunggu)
                 ->addColumn('status_badge', function ($row) {
-                    if ($row->status === 'dijawab') {
+                    if ($row->status == 'dijawab') {
                         return '<span class="kurma-badge kurma-badge-success">Dijawab</span>';
                     }
                     return '<span class="kurma-badge kurma-badge-warning">Menunggu</span>';
                 })
+                // format tanggal & jam kirim
+                //Membaca tanggal & jam dari kolom created_at di database menggunakan Carbon
                 ->editColumn('created_at', function ($row) {
                     return \Carbon\Carbon::parse($row->created_at)->timezone('Asia/Jakarta')->translatedFormat('d M Y, H:i') . ' WIB';
                 })
+                // Cek apakah pertanyaan ini sudah punya jawaban di tabel jawabans. Kalau ada, ambil isi jawabannya untuk disimpan ke $jawabanTeks.
                 ->addColumn('action', function ($row) {
                     $jawabanTeks = '';
                     if ($row->jawabans->first()) {
                         $jawabanTeks = $row->jawabans->first()->isi;
                     }
-
+                    //kalau tombol nya jawab berarti statusnya menunggu
                     $labelTombol = 'Jawab';
-                    if ($row->status === 'dijawab') {
+                    if ($row->status == 'dijawab') {
                         $labelTombol = 'Lihat';
                     }
-
+                    //saat admin klik tombol ini, JavaScript tinggal membaca data tersebut 
+                    // dan menampilkannya di modal pop-up tanpa perlu request ke server lagi.
                     $btnJawab = '<button type="button" class="btn btn-kurma-primary btn-sm me-1 btn-jawab"
                         data-id="' . $row->id . '"
                         data-isi="' . e($row->isi) . '"
@@ -207,7 +223,9 @@ class PertanyaanController extends Controller
 
                     return $btnJawab . $btnDelete;
                 })
+                // render kolom HTML
                 ->rawColumns(['penanya', 'isi', 'kategori_badge', 'status_badge', 'action'])
+                //mengirim semua data tabel sebagai respons JSON ke browser.
                 ->make(true);
         }
 
@@ -237,23 +255,15 @@ class PertanyaanController extends Controller
             'isi.min'            => 'Jawaban terlalu singkat.',
         ]);
 
-        // Simpan jawaban dan perubahan status pertanyaan dalam satu transaksi.
-        DB::beginTransaction();
-        try {
-            $pertanyaan->jawabans()->delete();
+        // Hapus jawaban lama jika ada, lalu simpan jawaban baru
+        $pertanyaan->jawabans()->delete();
 
-            Jawaban::create([
-                'pertanyaan_id' => $pertanyaan->id,
-                'ustadz_id'     => $validated['ustadz_id'],
-                'isi'           => $validated['isi'],
-            ]);
+        Jawaban::create([
 
-            DB::commit();
-        } catch (\Throwable $error) {
-            DB::rollBack();
-
-            return redirect()->back()->with('error', 'Jawaban gagal disimpan. Silakan coba lagi.');
-        }
+            'pertanyaan_id' => $pertanyaan->id,
+            'ustadz_id'     => $validated['ustadz_id'],
+            'isi'           => $validated['isi'],
+        ]);
 
         return redirect()->route('admin.pertanyaans.index')
             ->with('success', 'Jawaban berhasil disimpan dan pertanyaan telah ditandai "Dijawab".');

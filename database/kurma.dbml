@@ -1,6 +1,6 @@
 Project kurma_pengajian_malam {
   database_type: 'MySQL'
-  Note: 'Skema akhir berdasarkan seluruh migration Laravel. Tabel pendukung Laravel disertakan.'
+  Note: 'Skema ERD aplikasi KURMA Pengajian Malam.'
 }
 
 Enum user_role {
@@ -42,66 +42,6 @@ Table users {
   google_id varchar(255)
   created_at timestamp
   updated_at timestamp
-}
-
-Table password_reset_tokens {
-  email varchar(255) [pk]
-  token varchar(255) [not null]
-  created_at timestamp
-}
-
-Table sessions {
-  id varchar(255) [pk]
-  user_id bigint [index]
-  ip_address varchar(45)
-  user_agent text
-  payload longtext [not null]
-  last_activity int [not null, index]
-}
-
-Table cache {
-  key varchar(255) [pk]
-  value mediumtext [not null]
-  expiration bigint [not null, index]
-}
-
-Table cache_locks {
-  key varchar(255) [pk]
-  owner varchar(255) [not null]
-  expiration bigint [not null, index]
-}
-
-Table jobs {
-  id bigint [pk, increment]
-  queue varchar(255) [not null, index]
-  payload longtext [not null]
-  attempts tinyint [not null]
-  reserved_at int
-  available_at int [not null]
-  created_at int [not null]
-}
-
-Table job_batches {
-  id varchar(255) [pk]
-  name varchar(255) [not null]
-  total_jobs int [not null]
-  pending_jobs int [not null]
-  failed_jobs int [not null]
-  failed_job_ids longtext [not null]
-  options mediumtext
-  cancelled_at int
-  created_at int [not null]
-  finished_at int
-}
-
-Table failed_jobs {
-  id bigint [pk, increment]
-  uuid varchar(255) [not null, unique]
-  connection text [not null]
-  queue text [not null]
-  payload longtext [not null]
-  exception longtext [not null]
-  failed_at timestamp [not null, default: `now()`]
 }
 
 Table rombels {
@@ -197,6 +137,7 @@ Table pengumumans {
 
 Table dokumentasi_halaqahs {
   id bigint [pk, increment]
+  jadwal_id bigint
   judul varchar(150) [not null]
   foto_path varchar(255) [not null]
   created_at timestamp
@@ -274,8 +215,33 @@ Ref: pesanan_makans.rombel_id > rombels.id [delete: cascade]
 Ref: pesanan_makans.periode_makan_id > periode_makans.id [delete: cascade]
 Ref: notulensis.ustadz_id > ustadzs.id [delete: cascade]
 Ref: notulensis.jadwal_id > jadwals.id [delete: set null]
+Ref: dokumentasi_halaqahs.jadwal_id > jadwals.id [delete: set null]
 Ref: pertanyaans.user_id > users.id [delete: cascade]
 Ref: jawabans.pertanyaan_id > pertanyaans.id [delete: cascade]
 Ref: jawabans.ustadz_id > ustadzs.id [delete: cascade]
+
+TableGroup Kajian_dan_Jadwal {
+  jadwals
+  ustadzs
+  gurus
+  jadwal_pendamping
+  pembagian_ruangans
+  notulensis
+  dokumentasi_halaqahs
+}
+
+TableGroup Santri_dan_Presensi {
+  rombels
+  users
+  absensis
+  absensi_pendamping
+}
+
+TableGroup Konsumsi_dan_TanyaJawab {
+  periode_makans
+  pesanan_makans
+  pertanyaans
+  jawabans
+}
 
 // Trigger trg_jawaban_set_pertanyaan_dijawab didefinisikan di migration MySQL dan tidak dapat direpresentasikan sebagai skema DBML.

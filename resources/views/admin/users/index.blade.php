@@ -244,6 +244,12 @@
 
         <!-- Tombol Aksi Kanan -->
         <div class="d-flex align-items-center gap-2">
+            <!-- Tombol Export Excel -->
+            <a href="{{ route('admin.users.export.excel') }}" id="btnExportSiswa" class="btn btn-inst-outline">
+                <i data-lucide="file-down" style="width: 16px; height: 16px;" class="text-success"></i>
+                <span>Export Excel</span>
+            </a>
+
             <!-- Tombol Import Excel -->
             <button type="button" class="btn btn-inst-outline" data-bs-toggle="modal" data-bs-target="#modalImportExcel">
                 <i data-lucide="file-spreadsheet" style="width: 16px; height: 16px;" class="text-success"></i>
@@ -622,6 +628,18 @@
         // Trigger Filter Dropdown
         $('#filterKelas, #filterRombel, #filterJK').on('change', function() {
             dataTableSiswa.ajax.reload();
+        });
+
+        // Export Excel sesuai filter yang sedang aktif
+        $('#btnExportSiswa').on('click', function(e) {
+            e.preventDefault();
+            const params = new URLSearchParams();
+            if ($('#searchKeyword').val().trim()) params.set('search_query', $('#searchKeyword').val().trim());
+            if ($('#filterKelas').val()) params.set('filter_kelas', $('#filterKelas').val());
+            if ($('#filterRombel').val()) params.set('filter_rombel', $('#filterRombel').val());
+            if ($('#filterJK').val()) params.set('filter_jk', $('#filterJK').val());
+            const baseUrl = "{{ route('admin.users.export.excel') }}";
+            window.location.href = params.toString() ? baseUrl + '?' + params.toString() : baseUrl;
         });
 
         // Reset Filter

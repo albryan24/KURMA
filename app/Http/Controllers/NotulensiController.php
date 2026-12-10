@@ -21,7 +21,7 @@ class NotulensiController extends Controller
         // query notulensi
         $query = Notulensi::with('ustadz')->latest('tanggal');
 
-        if ($selectedKategori && $selectedKategori !== 'Semua') {
+        if ($selectedKategori && $selectedKategori != 'Semua') {
             $query->where('kategori', $selectedKategori);
         }
 
@@ -51,11 +51,14 @@ class NotulensiController extends Controller
     // kelola notulensi (admin)
     public function adminIndex(Request $request)
     {
+        // kirim data tabel notulensi via AJAX (DataTables)
         if ($request->ajax()) {
             $notulensis = Notulensi::with('ustadz')->select('notulensis.*');
 
             return DataTables::of($notulensis)
+                // nomor urut otomatis
                 ->addIndexColumn()
+                // kolom nama ustadz pemateri
                 ->addColumn('ustadz_nama', function ($row) {
                     if ($row->ustadz) {
                         return $row->ustadz->nama;
@@ -63,18 +66,22 @@ class NotulensiController extends Controller
 
                     return '-';
                 })
+                // format tanggal kajian
                 ->editColumn('tanggal', function ($row) {
                     return \Carbon\Carbon::parse($row->tanggal)->translatedFormat('d M Y');
                 })
+                // kolom badge kategori materi
                 ->addColumn('kategori_badge', function ($row) {
                     return '<span class="kurma-badge kurma-badge-success">' . e($row->kategori) . '</span>';
                 })
+                // kolom link file PDF jika ada
                 ->addColumn('file_badge', function ($row) {
                     if ($row->file_path) {
                         return '<a href="' . asset($row->file_path) . '" target="_blank" class="kurma-badge kurma-badge-danger text-decoration-none">PDF</a>';
                     }
                     return '<span class="kurma-badge">Tidak Ada</span>';
                 })
+                // kolom tombol lihat, edit & hapus
                 ->addColumn('action', function ($row) {
                     $btnDetail = '<a href="' . route('notulensi.index', ['detail' => $row->id]) . '" target="_blank" class="btn btn-inst-outline btn-sm me-1" title="Lihat Tampilan Santri" aria-label="Lihat Tampilan Santri">
                         <i data-lucide="eye"></i>
@@ -94,6 +101,7 @@ class NotulensiController extends Controller
 
                     return $btnDetail . $btnEdit . $btnDelete;
                 })
+                // render kolom HTML
                 ->rawColumns(['kategori_badge', 'file_badge', 'action'])
                 ->make(true);
         }

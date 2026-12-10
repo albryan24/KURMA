@@ -25,11 +25,13 @@
     </style>
 </head>
 <body>
+    <!-- Header Kop Laporan PDF -->
     <div class="header">
         <h1>Rekap Presensi Pengajian Malam</h1>
         <p>SMK Wikrama Bogor — KURMA (Kajian Umat &amp; Kegiatan Pengajian Malam)</p>
     </div>
 
+    <!-- Informasi Sesi Pengajian -->
     <table class="meta">
         <tr>
             <td class="label">Sesi Pengajian</td>
@@ -49,6 +51,7 @@
         </tr>
     </table>
 
+    <!-- Ringkasan Jumlah Kehadiran -->
     <table class="summary">
         <tr>
             <td><div class="num">{{ $total }}</div><div class="cap">Total Santri</div></td>

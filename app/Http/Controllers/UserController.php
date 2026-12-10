@@ -85,7 +85,7 @@ class UserController extends Controller
             $loginType = 'email';
         } else {
             $loginType = 'nis';
-        }
+        }   
         $authAttempt = [
             $loginType => $credentials['email'],
             'password' => $credentials['password'],
@@ -95,7 +95,7 @@ class UserController extends Controller
             $request->session()->regenerate();
 
             // Redirect berdasarkan peran (role), kembali ke halaman yang dituju jika ada
-            if (Auth::user()->role === 'admin') {
+            if (Auth::user()->role == 'admin') {
                 return redirect()->intended(route('admin.dashboard'))->with('success', 'Selamat datang kembali, Admin KURMA!');
             } else {
                 return redirect()->intended(route('home'))->with('success', 'Selamat datang di KURMA, ' . Auth::user()->name . '!');
@@ -211,7 +211,7 @@ class UserController extends Controller
             });
         }
 
-        if ($status === 'selesai') {
+        if ($status == 'selesai') {
             // Status selesai juga mencakup jadwal yang waktunya sudah lewat.
             $query->where(function ($q) {
                 $q->where('status', 'selesai')
@@ -221,7 +221,7 @@ class UserController extends Controller
                             ->where('waktu_selesai', '<', now()->format('H:i:s'));
                     });
             });
-        } elseif ($status === 'akan_datang') {
+        } elseif ($status == 'akan_datang') {
             // Jadwal yang masih berstatus akan datang harus belum melewati waktu selesai.
             $query->where('status', 'akan_datang')
                 ->where(function ($q) {
@@ -315,7 +315,7 @@ class UserController extends Controller
         $user = Auth::user();
 
         $aturanWajib = 'required';
-        if ($user->role === 'admin') {
+        if ($user->role == 'admin') {
             $aturanWajib = 'nullable';
         }
 
@@ -347,13 +347,13 @@ class UserController extends Controller
 
         $user->name = $validated['name'];
         $user->email = $validated['email'];
-        if (isset($validated['nis']) && trim($validated['nis']) !== '') {
+        if (isset($validated['nis']) && trim($validated['nis']) != '') {
             $user->nis = trim($validated['nis']);
         } else {
             $user->nis = null;
         }
         if ($request->filled('kelas')) $user->kelas = $validated['kelas'];
-        if ($user->role !== 'admin' && !empty($validated['jurusan'])) {
+        if ($user->role != 'admin' && !empty($validated['jurusan'])) {
             preg_match('/^(.+?)\s+(\d+)$/', $validated['jurusan'], $jurusanMatch);
             $namaRombel = $jurusanMatch[1] . ' ' . $validated['tingkat'] . '-' . $jurusanMatch[2];
             $rombel = Rombel::firstOrCreate(['nama' => $namaRombel]);
@@ -368,6 +368,7 @@ class UserController extends Controller
         $user->save();
         $this->hapusFotoProfilLama($fotoLama);
 
+        // kirim respons JSON kalau update profil dipanggil via AJAX
         if ($request->ajax() || $request->wantsJson()) {
             return response()->json([
                 'success' => true,

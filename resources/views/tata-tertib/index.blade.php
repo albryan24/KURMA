@@ -7,6 +7,7 @@
 @endsection
 
 @section('content')
+<!-- Header Tata Tertib -->
 <div class="d-flex flex-wrap align-items-end justify-content-between gap-3 mb-4">
     <div>
         <div class="text-muted small mb-1">SMK Wikrama Bogor</div>
@@ -17,5 +18,6 @@
         <i class="fa-regular fa-calendar me-1"></i> Lihat Jadwal
     </a>
 </div>
+<!-- Isi Konten Tata Tertib -->
 @include('tata-tertib._content')
 @endsection

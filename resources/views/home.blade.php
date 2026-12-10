@@ -128,7 +128,7 @@
         <a href="{{ route('jadwal.index') }}" class="small fw-semibold text-decoration-none">Lihat Semua</a>
     </div>
     <div class="table-responsive">
-        <table class="table table-hover align-middle mb-0">
+        <table class="table table-hover align-middle mb-0" id="table-home-jadwal">
             <thead>
                 <tr>
                     <th>Tanggal</th>
@@ -159,9 +159,7 @@
                             @endif
                         </td>
                     </tr>
-                @empty
-                    <tr><td colspan="6" class="kurma-empty">Belum ada jadwal pengajian.</td></tr>
-                @endforelse
+                @endforeach
             </tbody>
         </table>
     </div>
@@ -280,6 +278,18 @@
 
     tick();
     setInterval(tick, 1000);
+
+    if ($.fn.DataTable) {
+        $('#table-home-jadwal').DataTable({
+            paging: false,
+            info: false,
+            language: {
+                search: 'Cari jadwal:',
+                zeroRecords: 'Jadwal tidak ditemukan.',
+                emptyTable: 'Belum ada data jadwal pengajian.'
+            }
+        });
+    }
 })();
 </script>
 @endpush

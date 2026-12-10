@@ -3,6 +3,7 @@
 @section('page-title', 'Dokumentasi Halaqah')
 
 @section('content')
+<!-- Header Halaman -->
 <div class="page-header-block">
     <div>
         <h4 class="page-header-title">Dokumentasi &amp; Potret Halaqah</h4>
@@ -13,6 +14,7 @@
     </a>
 </div>
 
+<!-- Tabel Data Dokumentasi -->
 <div class="card">
     <div class="card-body p-4">
         <div class="table-responsive">
@@ -35,6 +37,7 @@
 
 @push('scripts')
 <script>
+    // Inisialisasi DataTables Dokumentasi Halaqah
     $(document).ready(function() {
         $('#table-dokumentasi').DataTable({
             processing: true,
